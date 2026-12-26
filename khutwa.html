@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خطوة – مستشارك العقاري</title>
+<script>
+/* ===== إعدادات Supabase: الصق مفاتيح مشروعك هنا (Project Settings ← API) =====
+   وما دام المفتاح غير مُدخل (أو تعذّر الاتصال) تعمل الصفحة بوضع تجريبي محلي (localStorage) */
+var SUPABASE_URL = "https://ujlnxcjjfvbkpqzcaava.supabase.co";   // رابط مشروعك
+var SUPABASE_ANON_KEY = "ضع_المفتاح_العام_هنا";   // الصق هنا المفتاح العام (anon public) بدل هذا النص
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{tj:['Tajawal','Tahoma','sans-serif']},colors:{bg:'var(--bg)',card:'var(--card)',fg:'var(--fg)',mut:'var(--mut)',pr:'var(--pr)',prf:'var(--prf)',gd:'var(--gd)',bd:'var(--bd)'}}}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style type="text/tailwindcss">
+:root{--bg:#F8FAFC;--card:#fff;--fg:#0f172a;--mut:#64748b;--pr:#0F766E;--prf:#fff;--gd:#C59B27;--bd:#e2e8f0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1412;--card:#13201d;--fg:#e8f0ee;--mut:#9fb3ae;--pr:#2dd4bf;--prf:#04201c;--gd:#e0b440;--bd:#24372f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1412;--card:#13201d;--fg:#e8f0ee;--mut:#9fb3ae;--pr:#2dd4bf;--prf:#04201c;--gd:#e0b440;--bd:#24372f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:40}
+@layer components{.btn{@apply bg-pr text-prf rounded-lg px-3 py-2 text-sm font-bold hover:opacity-90}.btn2{@apply border border-gd text-gd rounded-lg px-3 py-2 text-sm font-bold hover:bg-gd hover:text-white}.inp{@apply w-full rounded-lg border border-bd bg-card px-3 py-2 text-sm}.tab{@apply whitespace-nowrap rounded-full border border-bd bg-card px-4 py-2 text-sm font-bold}.tab.on{@apply bg-pr text-prf border-pr}.card{@apply overflow-hidden rounded-xl border border-bd bg-card shadow-sm}}
+</style><style>
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;background:var(--bd);-webkit-tap-highlight-color:transparent}
+.leaflet-tile,.leaflet-marker-icon{user-select:none;-webkit-user-drag:none}
+.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}
+.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-tile-pane img,.leaflet-container .leaflet-tile{max-width:none!important;max-height:none!important;width:auto;padding:0}
+.leaflet-tile{visibility:hidden}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-zoom-box{width:0;height:0;box-sizing:border-box;z-index:800}
+.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile{transition:none}
+.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}
+.leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:move}.leaflet-interactive{cursor:pointer}
+.leaflet-marker-icon,.leaflet-tile-container,.leaflet-pane>svg path{pointer-events:none}
+.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive{pointer-events:auto}
+.mk b{display:block;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0007}
+.cl{font:700 10px Tajawal,Tahoma,sans-serif;color:var(--pr);text-align:center;white-space:nowrap}
+article.card{border-radius:18px;overflow:hidden;transition:transform .18s ease-out,box-shadow .18s;transform-style:preserve-3d;will-change:transform}
+article.card:hover{box-shadow:0 18px 36px -18px #0f766e99}
+button{transition:transform .15s,opacity .15s}button:active{transform:scale(.97)}
+.btn,.btn2,.inp{border-radius:12px;min-height:40px}.inp{font-size:16px}
+@media (prefers-reduced-motion:reduce){article.card,button{transition:none}}
+</style>
+</head>
+<body class="bg-bg text-fg font-tj">
+<header class="sticky z-30 border-b border-bd bg-card" style="top:env(safe-area-inset-top,0px)"><div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5">
+<a href="#" id="lgo" class="flex items-center gap-2 text-pr"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 33h10v-9h10v-9h10V7"/><circle cx="10" cy="17" r="3" fill="#C59B27" stroke="none"/></svg><span class="text-2xl font-extrabold">خطوة</span></a>
+<select id="hg" class="inp hidden !w-28 sm:!w-36 md:!w-56" aria-label="المحافظة"></select>
+<div class="flex items-center gap-1.5"><button id="lgb" class="btn2 !px-3" aria-label="Language">EN</button><button id="mnu" class="btn2 !px-3 !text-xl" aria-label="Menu">☰</button><button id="lg2" class="btn">دخول / تسجيل</button></div></div></header>
+<div id="dw" class="fixed inset-0 z-50 hidden"><div class="absolute inset-0 bg-black/50" data-dwx="1"></div><aside class="absolute inset-y-0 start-0 w-72 max-w-[85%] overflow-y-auto bg-card p-3 shadow-xl"><button class="btn2 mb-2" data-dwx="1">✕</button><nav id="dwl"></nav></aside></div>
+
+<div id="hm"></div><div id="app" class="hidden"><section id="hero" class="relative h-72 overflow-hidden md:h-96"></section>
+
+<main class="mx-auto max-w-7xl px-3 py-6">
+<nav id="tabs" class="mb-5 flex gap-2 overflow-x-auto pb-1"></nav>
+
+<div id="p0" class="grid gap-6 lg:grid-cols-[270px_1fr]">
+<aside><button id="ft" class="btn w-full lg:hidden">التصفية والتصنيف ▾</button>
+<div id="fb" class="card mt-2 hidden space-y-3 p-4 lg:mt-0 lg:block lg:sticky lg:top-20">
+<h2 class="text-lg font-extrabold">لوحة التصفية</h2>
+<label class="block text-sm font-bold">المدينة<select id="fc" class="inp mt-1"></select></label>
+<label class="block text-sm font-bold">الزون (مجموعة أحياء متجاورة)<select id="fa" class="inp mt-1"></select></label><div id="zm" class="-mt-2 text-xs text-mut"></div>
+<label class="block text-sm font-bold">نوع العقار<select id="fy" class="inp mt-1"></select></label>
+<div class="text-sm font-bold">السعر ($)<div class="mt-1 flex gap-2"><input id="f1" type="number" min="0" inputmode="numeric" class="inp" placeholder="من"><input id="f2" type="number" min="0" inputmode="numeric" class="inp" placeholder="إلى"></div></div><div class="grid grid-cols-3 gap-2"><input id="fsq" type="number" min="0" inputmode="numeric" class="inp" placeholder="م² من"><input id="frm" type="number" min="0" inputmode="numeric" class="inp" placeholder="غرف +"><input id="fbt" type="number" min="0" inputmode="numeric" class="inp" placeholder="حمام +"></div><select id="ffn" class="inp" aria-label="الإكساء"><option value="">كل حالات الإكساء</option><option>على العظم</option><option>عادي</option><option>ديلوكس</option><option>سوبر ديلوكس</option></select><fieldset><legend class="text-sm font-bold">نوع العرض</legend>
+<label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="fo" value="إيجار" class="accent-teal-700"> إيجار</label>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="fo" value="بيع" class="accent-teal-700"> بيع</label>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="fo" value="استثمار" class="accent-teal-700"> استثمار</label></fieldset>
+<button id="fap" class="btn w-full">تطبيق التصفية</button><button id="frs" class="w-full text-sm text-mut underline">إعادة ضبط</button></div></aside>
+<section><div class="mb-6"><div class="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 class="text-xl font-extrabold">خريطة العروض في سوريا</h2><div class="flex gap-2"><button class="tab on" data-ly="osm">شوارع وحارات</button><button class="tab" data-ly="sat">قمر صناعي</button></div></div>
+<div class="card relative z-0"><div id="map" class="h-72 w-full md:h-96" style="direction:ltr;position:relative;z-index:0"></div><div class="absolute start-2 top-2 z-[500] flex flex-col gap-1"><button id="zi" class="btn !px-3 !text-lg" aria-label="تكبير">+</button><button id="zo" class="btn !px-3 !text-lg" aria-label="تصغير">−</button></div><div class="absolute bottom-0 end-0 z-[500] bg-card px-2 text-[10px] text-mut">© Esri · HERE · Garmin · مساهمو OpenStreetMap</div></div>
+<div id="mi" class="card mt-2 p-3 text-sm text-mut">اختر مدينة أو حياً من التصفية لتقترب الخريطة منه، واضغط أي نقطة لعرض العرض. الأخضر بيع، الأزرق إيجار، الذهبي استثمار.</div>
+<p id="mn" class="mt-1 hidden text-xs text-mut">تعذّر تحميل صور الخريطة في هذه المعاينة، لذلك تظهر حدود سوريا التقريبية. تعمل الخريطة الكاملة عند الاستضافة على موقعك.</p></div>
+<div class="mb-3 flex items-baseline justify-between"><h2 class="text-xl font-extrabold">العروض المتاحة</h2><div class="flex items-center gap-3"><button id="ao" class="btn2">أضف عرضك</button><span id="cnt" class="text-sm text-mut"></span></div></div><div id="g0" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div></section></div>
+
+<div id="p1" class="hidden"><div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 class="text-xl font-extrabold">مشاريع نعمل عليها</h2><div id="pc" class="flex gap-2"></div></div><p class="mb-3 text-sm text-mut">معلومات مجمّعة من مصادر منشورة (كانون الأول 2026) وقد تتغير. تأكد من المطور قبل أي دفعة.</p><div id="g1" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div></div>
+<div id="p2" class="hidden"><h2 class="mb-3 text-xl font-extrabold">التشطيبات والإكساء</h2><div id="g2" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div></div>
+<div id="p3" class="hidden"><h2 class="mb-1 text-xl font-extrabold">شركاؤنا</h2><p class="mb-3 text-sm text-mut">مكاتب عقارية وشركات مقاولات ومعارض معتمدة لدى خطوة (أسماء تجريبية).</p><div id="g3" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div></div>
+<div id="p4" class="hidden max-w-3xl space-y-4"><h2 class="text-xl font-extrabold">من نحن</h2>
+<p class="leading-8">خطوة شركة استشارات عقارية سورية، هدفنا أن نكون الوسيط الموثوق بين من يملك الفرصة ومن يبحث عنها. نراجع كل عرض ونعتمده قبل نشره، ونحفظ بيانات المعلنين، ويتم التواصل دائماً عبر فريقنا.</p>
+<p class="leading-8">نعمل على جلب الاستثمار إلى سوريا، ونؤمن بمستقبل مشرق يُبنى بيتاً بيتاً وحيّاً حيّاً، ونرافق المستثمر والمشتري وصاحب العقار حتى تسليم المفتاح.</p>
+<div class="grid gap-3 sm:grid-cols-2"><div class="card p-4"><b class="text-pr">استشارات عقارية</b><p class="mt-1 text-sm text-mut">تقييم العقار ودراسة الجدوى واختيار الفرصة المناسبة.</p></div><div class="card p-4"><b class="text-pr">وساطة موثقة</b><p class="mt-1 text-sm text-mut">عروض معتمدة ومراجعة للملكية قبل النشر.</p></div><div class="card p-4"><b class="text-pr">مشاريع وإكساء</b><p class="mt-1 text-sm text-mut">متابعة مشاريع قيد الإنشاء والإكساء مع شركاء معتمدين.</p></div><div class="card p-4"><b class="text-pr">جلب الاستثمار</b><p class="mt-1 text-sm text-mut">ربط المستثمرين المحليين والمغتربين بفرص حقيقية.</p></div></div></div>
+</main></div>
+<footer class="border-t border-bd bg-card py-5 text-center text-sm text-mut">© خطوة للاستشارات العقارية · بيانات العروض تجريبية · <button id="adb" class="underline">لوحة الإدارة</button></footer>
+
+<div id="md" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4"><div id="mb" class="card max-h-[90vh] w-full max-w-md overflow-y-auto p-5"></div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SY={"damascus":{"n":"دمشق","center":[33.5138,36.2765],"z":13,"a":[["المزة (فيلات شرقية / غربية / جبل)",33.5025,36.2486],["كفرسوسة (تنظيم / لوان / المعصرانية)",33.4958,36.2669],["المالكي",33.5186,36.2719],["أبو رمانة",33.5167,36.2797],["الشعلان",33.5161,36.2869],["المهاجرين (جادة أولى - سابعة / شورى)",33.5247,36.2756],["ركن الدين (أسد الدين / ابن العميد / ساحة شمدين)",33.5356,36.3014],["برزة (مساكن برزة / البلد)",33.5519,36.3164],["مشروع دمر (الجزيرة 1 - 16)",33.5364,36.2189],["ضاحية قدسيا",33.5539,36.2161],["الميدان (جزماتية / زاهرة / قاعة)",33.4922,36.2983],["باب توما ودمشق القديمة (القيمرية / الشاغور)",33.5125,36.3144],["القصاع",33.5189,36.3136],["المزرعة والعدوي",33.5269,36.3025],["ماروتا سيتي وباسيليا سيتي",33.4881,36.2553]]},"rif_dimashq":{"n":"ريف دمشق","center":[33.5167,36.4],"z":11,"a":[["جرمانا (الروضة / القريات / كشكول)",33.4864,36.3469],["صحنايا وأشرفية صحنايا",33.4336,36.2314],["يعفور والصبورة",33.5042,36.1158],["الزبداني وبلودان",33.7253,36.1011],["صيدنايا ومعرة صيدنايا",33.6947,36.3739],["التل",33.6061,36.3086],["دوما",33.5719,36.4028],["حرستا",33.5586,36.3653],["داريا والمعضمية",33.4586,36.2358],["الكسوة",33.3569,36.2464],["يبرود والنبك",33.9686,36.6578]]},"aleppo":{"n":"حلب","center":[36.2021,37.1343],"z":13,"a":[["حلب الجديدة (شمالي / جنوبي)",36.1972,37.0986],["الشهباء الجديدة والقديمة",36.2125,37.1167],["الحمدانية (الأحياء 1 - 4)",36.1783,37.095],["الفرقان والسبيل",36.2069,37.1228],["العزيزية والجميلية",36.2064,37.1489],["السليمانية والميدان",36.2153,37.1631],["موغامبو والمحافظة",36.2108,37.1356],["سيف الدولة وصلاح الدين",36.1856,37.1289],["المدينة القديمة ومحيط القلعة",36.1992,37.1625],["عفرين (ريف حلب)",36.5119,36.8694],["أعزاز والباب",36.5861,37.0461]]},"homs":{"n":"حمص","center":[34.7324,36.7137],"z":13,"a":[["الوعر (القديم / الجديد / الجزيرة)",34.7486,36.6669],["الإنشاءات والغوطة",34.7214,36.6989],["شارع الحمرا والدبلان",34.7289,36.7097],["عكرمة والنزهة",34.7119,36.7236],["الزهراء والأرمن",34.7253,36.7369],["المحطة والملعب",34.7364,36.7031],["تدمر والقصير وتلكلخ",34.56,38.2672]]},"hama":{"n":"حماة","center":[35.1318,36.7578],"z":13,"a":[["القصور والبعث",35.1419,36.7431],["الحميدية والحاضر",35.1367,36.7594],["شارع العلمين والدباغة",35.1289,36.7519],["الشريعة والفيحاء",35.1214,36.7636],["السلمية ومصياف",35.0117,37.0533]]},"latakia":{"n":"اللاذقية","center":[35.5317,35.7901],"z":13,"a":[["الزراعة والأوقاف",35.5247,35.7969],["شارع الأميركان والمشروع السابع",35.5356,35.7836],["الكورنيش الغربي والجنوبي",35.5189,35.7714],["الصليبة والشيخ ضاهر",35.5208,35.7819],["الرمل الشمالي والجنوبي",35.5056,35.7925],["جبلة والقرداحة",35.3622,35.9278],["كسب وصلنفة",35.9258,35.9897]]},"tartus":{"n":"طرطوس","center":[34.8959,35.8867],"z":13,"a":[["الكورنيش البحري والإنشاءات",34.8919,35.8764],["شارع الثورة والمشبكة",34.8964,35.8889],["الحمرات والغدير",34.9086,35.8931],["بانياس وصافيتا والدريكيش",35.1819,35.9486]]},"idlib":{"n":"إدلب","center":[35.9306,36.6339],"z":12,"a":[["مركز المدينة (القصور / الضبيط / الثورة)",35.9314,36.6347],["سرمدا والدانا",36.1836,36.7269],["معرة النعمان وأريحا وجسر الشغور",35.6478,36.6744]]},"daraa":{"n":"درعا","center":[32.6189,36.1021],"z":12,"a":[["درعا المحطة (الكاشف / السبيل / السحاري)",32.6256,36.1058],["درعا البلد",32.6108,36.0989],["إزرع والصنمين ونوى",32.8706,36.2544]]},"sweida":{"n":"السويداء","center":[32.7089,36.5695],"z":13,"a":[["مركز المدينة (طريق قنوات / الجلاء / المشنف)",32.7114,36.5681],["شهبا وصلخد",32.8553,36.6289]]},"quneitra":{"n":"القنيطرة","center":[33.1256,35.8244],"z":12,"a":[["مدينة البعث وخان أرنبة",33.1786,35.8814]]},"deir_ez_zor":{"n":"دير الزور","center":[35.3359,40.1408],"z":13,"a":[["الجورة والقصور والوادي",35.3447,40.1236],["الميادين والبوكمال",35.0197,40.4519]]},"hasakah":{"n":"الحسكة","center":[36.5072,40.7485],"z":12,"a":[["مركز الحسكة (المفتي / العزيزية / النشوة)",36.5056,40.7469],["القامشلي (الوسطى / السياحي / الهلالية)",37.0522,41.2261]]},"raqqa":{"n":"الرقة","center":[35.9594,39.0078],"z":13,"a":[["مركز الرقة (المشلب / الرميلة / الثكنة)",35.9528,39.0114],["الطبقة",35.8408,38.5486]]}};const GV={};for(const k in SY)GV[k]=SY[k].n;const sh=x=>x.split(' (')[0];let map;
+SY.rif_dimashq.a.push(['الهامة',33.556,36.15],['قدسيا (البلدة)',33.539,36.2],['جديدة عرطوز والأشرفية',33.467,36.2],['عدرا ومدينة عدرا العمالية',33.6025,36.5128]);
+const ZN=[['زون الهامة ومشروع دمر وقدسيا وضاحية قدسيا','damascus:8,9 rif_dimashq:11,12'],['زون المزة وكفرسوسة وماروتا سيتي','damascus:0,1,14'],['زون المالكي وأبو رمانة والشعلان والمهاجرين','damascus:2,3,4,5'],['زون ركن الدين وبرزة','damascus:6,7'],['زون الميدان والمزرعة','damascus:10,13'],['زون دمشق القديمة وباب توما والقصاع','damascus:11,12'],['زون جرمانا','rif_dimashq:0'],['زون صحنايا وداريا والكسوة وجديدة عرطوز','rif_dimashq:1,8,9,13'],['زون دوما وحرستا وعدرا','rif_dimashq:6,7,14'],['زون التل وصيدنايا','rif_dimashq:5,4'],['زون يعفور والزبداني وبلودان','rif_dimashq:2,3'],['زون يبرود والنبك','rif_dimashq:10'],['زون حلب الجديدة والحمدانية والشهباء','aleppo:0,2,1'],['زون الفرقان والعزيزية وموغامبو','aleppo:3,4,6'],['زون سيف الدولة وصلاح الدين','aleppo:7'],['زون حلب القديمة والسليمانية والميدان','aleppo:8,5'],['زون عفرين وأعزاز والباب','aleppo:9,10'],['زون الوعر والإنشاءات','homs:0,1'],['زون الحمرا وعكرمة والزهراء والمحطة','homs:2,3,4,5'],['زون تدمر والقصير وتلكلخ','homs:6'],['زون وسط حماة','hama:0,1,2,3'],['زون السلمية ومصياف','hama:4'],['زون الزراعة والأميركان والصليبة','latakia:0,1,3'],['زون الكورنيش والرمل','latakia:2,4'],['زون جبلة والقرداحة','latakia:5'],['زون كسب وصلنفة','latakia:6'],['زون طرطوس المدينة','tartus:0,1,2'],['زون بانياس وصافيتا والدريكيش','tartus:3'],['زون مدينة إدلب','idlib:0'],['زون سرمدا والدانا','idlib:1'],['زون معرة النعمان وأريحا وجسر الشغور','idlib:2'],['زون درعا المحطة والبلد','daraa:0,1'],['زون إزرع والصنمين ونوى','daraa:2'],['زون مدينة السويداء','sweida:0'],['زون شهبا وصلخد','sweida:1'],['زون مدينة البعث وخان أرنبة','quneitra:0'],['زون دير الزور المدينة','deir_ez_zor:0'],['زون الميادين والبوكمال','deir_ez_zor:1'],['زون الحسكة','hasakah:0'],['زون القامشلي','hasakah:1'],['زون الرقة','raqqa:0'],['زون الطبقة','raqqa:1']].map(([n,s])=>{const m=[];s.split(' ').forEach(t=>{const[g,l]=t.split(':');l.split(',').forEach(i=>m.push([g,+i]))});return{n,m,gs:[...new Set(m.map(x=>x[0]))]}});
+const inZ=(x,z)=>ZN[z].m.some(([g,i])=>g===x.g&&i===x.a);
+function zn(){const a=$('#fa').value;$('#zm').textContent=a===''?'':'يشمل: '+ZN[a].m.map(([g,i])=>sh(SY[g].a[i][0])).join('، ')}
+const TYP=['شقة','فيلا','بيت عربي','أرض','محل','مكتب','مزرعة'];
+const R=[['MZ-101','شقة فاخرة بإطلالة على المدينة','damascus',2,'شقة','بيع',185000,3,2,150],['MZ-102','فيلا مع حديقة ومسبح','damascus',9,'فيلا','بيع',420000,5,4,380],['MZ-103','شقة جاهزة للسكن قرب الجامعة','aleppo',3,'شقة','إيجار',350,3,1,130],['MZ-104','بيت عربي مرمم في دمشق القديمة','damascus',11,'بيت عربي','استثمار',260000,4,2,220],['MZ-105','أرض سكنية مفروزة على الطريق العام','homs',1,'أرض','استثمار',95000,0,0,600],['MZ-106','شقة بإطلالة بحرية','latakia',0,'شقة','بيع',110000,3,2,140],['MZ-107','محل تجاري على شارع رئيسي','hama',2,'محل','إيجار',500,0,1,60],['MZ-108','شقة عائلية في مشروع سكني','rif_dimashq',0,'شقة','بيع',58000,3,2,120],['MZ-109','فيلا ساحلية قرب الكورنيش','tartus',0,'فيلا','إيجار',900,4,3,300],['MZ-110','مكتب إداري في برج تجاري','damascus',3,'مكتب','إيجار',700,0,2,110],['MZ-111','أرض زراعية مع بئر وأشجار زيتون','sweida',1,'مزرعة','استثمار',70000,0,0,5000],['MZ-112','شقة في حي هادئ','homs',0,'شقة','بيع',42000,3,1,115],['MZ-113','شقة حديثة في حلب الجديدة','aleppo',0,'شقة','بيع',95000,3,2,135],['MZ-114','مكتب في حي تجاري','aleppo',2,'مكتب','إيجار',450,0,1,90],['MZ-115','شقة في ماروتا سيتي','damascus',14,'شقة','بيع',320000,4,3,210],['MZ-116','شقة مفروشة قرب الكورنيش','latakia',2,'شقة','إيجار',600,3,2,125]];
+const O=R.map(([c,t,g,ai,ty,of,p,r,b,m],i)=>{const q=SY[g].a[ai];return{pn:p,sq:m,rm:r,bt:b,fn:ty==='أرض'?'':['سوبر ديلوكس','ديلوكس','عادي'][i%3],c,t,g,a:ai,ty,of,b:of,la:q[1]+((i*37%21)-10)/3000,ln:q[2]+((i*53%21)-10)/3000,l:GV[g]+' – '+sh(q[0]),m:[ty,r?r+' غرف':'',b?b+' حمام':'',m.toLocaleString('en')+' م²'].filter(Boolean).join(' · '),p:'$'+p.toLocaleString('en')+(of==='إيجار'?' / شهرياً':'')}});
+const PJ=[
+['MZ-P01','يعفور 963','rif_dimashq','يعفور','قيد الإنشاء','تبدأ من حوالي $300,000','التسليم المتوقع: الربع الثاني 2029',
+['المطور: مجموعة IGO (إنفست غروب أوفرسيز)','المساحة: نحو 144 ألف م²، وحوالي 1280 وحدة','الوحدات: شقق من 2 إلى 4 غرف نوم، دوبلكس وبنتهاوس','الدفع: 15% عند العقد، 55% خلال البناء، 30% عند التسليم','تنبيه: أحد المسوّقين يذكر عدم وجود حساب ضمان، والدفع مباشرة للمطور'],'https://www.yaafour963.com/ar/'],
+['MZ-P02','أبيات هيلز','rif_dimashq','ضاحية قدسيا','قيد الإنشاء','$950 – 1,150 / م² (المرحلة الأولى)','التسليم على مراحل: 2028 – 2030',
+['المطور: شركة أبيات السورية السعودية مع المؤسسة العامة للإسكان','380 ألف م²، 2072 وحدة على 3 مراحل','الوحدات: شقق من غرفتين إلى 5 غرف وصالة، دوبلكس وفلل','الدفع: أقساط 20% مرتبطة بمراحل الإنجاز','أسعار المرحلتين 2 و3 تُعلن عند التخصيص','راجع شروط العقد (غرامات التأخر والفسخ) قبل الاكتتاب'],'https://abyatsy.com/'],
+['MZ-P03','شام فيو','rif_dimashq','بين ضاحية قدسيا ومشروع دمر','قيد الإنشاء','$1,180 – 1,460 / م² (تقديري)','التسليم اعتباراً من 2029',
+['المطور: شركة ثرا السعودية مع المؤسسة العامة للإسكان','1.78 مليون م²، منها 7500 وحدة سكنية وأكثر من 2000 تجارية وفندقية','المرحلة الأولى: 2000 وحدة','الدفع: 25% حتى التخصيص، 25% الأساسات، 20% الهيكل، 10% الواجهات، 10% الإكساء، والباقي 10% (يُتأكد من موعده)'],'https://sana.sy/services/2587014/'],
+['MZ-P04','أبراج زمزم','aleppo','بشقاتين – ريف حلب الغربي','قيد الإنشاء','السعر عند التواصل','موعد التسليم غير منشور',
+['المطور: شركة زمزم للمقاولات','75 ألف م²، 18 برجاً بـ13 طابقاً، نحو 1800 شقة','المساحات: 127 – 200 م²، تسليم مع الإكساء','الدفع: 25% دفعة أولى والباقي على 40 شهراً','خدمات: مول، مسجد، مواقف سيارات'],'https://syriapropertyhub.com/real-estate-projects/21577/'],
+['MZ-P05','أبراج دمشق','rif_dimashq','غرب دمشق','قيد التخطيط','الأسعار لم تُعلن','مذكرة تفاهم (2025)',
+['الأطراف: أوباكو الإيطالية ويوباكو السورية مع وزارة الأشغال','أكثر من 60 برجاً ونحو 20 ألف شقة','الكلفة المعلنة: 2.5 مليار يورو','لا توجد خطة دفع أو حجز منشورة'],'https://sana.sy/locals/2261937/']
+].map(([c,t,g,a,b,p,m,det,src])=>({c,t,g,b,p,m,det,src,l:GV[g]+' – '+a}));
+const FN=[['MZ-F01','إكساء ديلوكس للشقق','من $140 / م²','أرضيات وجبس ودهان وأبواب خشب مع ضمان على الأعمال.'],['MZ-F02','إكساء سوبر ديلوكس','من $220 / م²','مواد من الدرجة الأولى وتصميم داخلي مرافق.'],['MZ-F03','واجهات حجر وألمنيوم','من $95 / م²','حجر حلبي وحمصي وألمنيوم بمواصفات حديثة.'],['MZ-F04','تشطيب محلات ومكاتب','من $120 / م²','تنفيذ سريع للمحلات والمكاتب بجدول زمني واضح.']].map(([c,t,p,d])=>({c,t,l:'كل المحافظات',b:'إكساء',m:d,p}));
+const PT=[['مكتب الشام العقاري','مكتب عقاري · دمشق'],['شركة الإعمار الحديث','مقاولات · ريف دمشق'],['معرض الفيحاء','معرض إكساء وأثاث · دمشق'],['مكتب البحر العقاري','مكتب عقاري · اللاذقية'],['شركة بردى للتشطيبات','مقاولات وإكساء · حلب'],['مكتب القلعة العقاري','مكتب عقاري · حلب']];
+const ALL={};[...O,...PJ,...FN].forEach(x=>ALL[x.c]=x);
+let n=0;const PAL=[['#0f766e','#99f6e4'],['#1e3a5f','#bfdbfe'],['#7c5a10','#fde68a'],['#0f4c3a','#bbf7d0']];
+const art=i=>{const[a,b]=PAL[i%4],h=40+(i*13)%35,k='g'+(n++);let w='';for(let r=0;r<3;r++)for(let c=0;c<4;c++)w+=`<rect x="${58+c*22}" y="${60+r*14}" width="10" height="9" fill="#fff" opacity=".75"/>`;return `<svg viewBox="0 0 200 120" class="h-full w-full" aria-hidden="true"><defs><linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="200" height="120" fill="url(#${k})"/><rect x="50" y="${90-h}" width="100" height="${h+20}" fill="${a}"/><rect x="44" y="${84-h}" width="112" height="8" fill="#C59B27"/>${w}<rect y="108" width="200" height="12" fill="#14532d" opacity=".5"/></svg>`};
+const card=(x,i)=>`<article class="card"><div class="relative h-40 overflow-hidden">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" class="h-full w-full object-cover">`:art(i)}<span class="absolute end-2 top-2 rounded-md px-2 py-0.5 text-xs font-bold text-white ${x.b==='استثمار'?'bg-gd':'bg-pr !text-prf'}">${x.b}</span></div><div class="space-y-1.5 p-3"><div class="flex justify-between text-xs text-mut"><span>رمز العرض: <b class="text-fg" dir="ltr">${x.c}</b></span><span>${x.l}</span></div><h3 class="font-bold leading-snug">${x.t}</h3><p class="text-sm text-mut">${x.m}</p>${x.pg!=null?`<div class="h-2 overflow-hidden rounded-full bg-bd"><div class="h-full bg-gd" style="width:${x.pg}%"></div></div><p class="text-xs text-mut">نسبة الإنجاز ${x.pg}%</p>`:''}<p class="text-lg font-extrabold text-pr">${x.p}</p><div class="flex gap-2 pt-1"><button class="btn flex-1" data-ct="${x.c}">تواصل عبر خطوة</button><button class="btn2" data-dt="${x.c}">التفاصيل</button></div></div></article>`;
+const fill=(el,l,all)=>el.innerHTML=(all?`<option value="">${all}</option>`:'')+l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const govs=Object.entries(GV);
+fill($('#hg'),govs,'كل المحافظات');fill($('#fc'),govs,'كل المحافظات');fill($('#fy'),TYP.map(t=>[t,t]),'كل الأنواع');
+function areas(){const c=$('#fc').value;fill($('#fa'),ZN.map((z,i)=>[i,z.n]).filter(([i])=>!c||ZN[i].gs.includes(c)),'كل الزونات')}
+const more=x=>{const v=i=>+$('#'+i).value||0,f=$('#ffn').value;return(!v('f1')||x.pn>=v('f1'))&&(!v('f2')||x.pn<=v('f2'))&&(!v('fsq')||x.sq>=v('fsq'))&&(!v('frm')||x.rm>=v('frm'))&&(!v('fbt')||x.bt>=v('fbt'))&&(!f||x.fn===f)};
+function list(){const c=$('#fc').value,a=$('#fa').value,t=$('#fy').value,of=$$('[name=fo]:checked').map(x=>x.value);const r=O.filter(x=>(a!==''?inZ(x,a):(!c||x.g===c))&&(!t||x.ty===t)&&(!of.length||of.includes(x.of))&&more(x));$('#g0').innerHTML=r.map(card).join('')||'<p class="col-span-full rounded-xl border border-bd bg-card p-8 text-center text-mut">لا توجد عروض مطابقة، جرّب تعديل التصفية.</p>';$('#cnt').textContent=r.length+' عرض';zn();if(map)drawMarkers(r)}
+$('#hg').onchange=e=>{$('#fc').value=e.target.value;areas();list();focusMap();show(0)};
+$('#fb').onchange=e=>{const i=e.target.id;if(i==='fc'){$('#hg').value=e.target.value;areas()}list();if(i==='fc'||i==='fa')focusMap()};
+$('#fap').onclick=()=>{list();focusMap();if(innerWidth<1024)$('#fb').classList.add('hidden')};
+$('#frs').onclick=()=>{$('#fc').value=$('#hg').value='';areas();$('#fy').value='';$$('[name=fo]').forEach(x=>x.checked=false);['f1','f2','fsq','frm','fbt','ffn'].forEach(i=>$('#'+i).value='');list();focusMap()};
+$('#ft').onclick=()=>$('#fb').classList.toggle('hidden');
+let pf='';const pr=()=>{$('#g1').innerHTML=PJ.filter(x=>!pf||x.b===pf).map(card).join('');$('#pc').innerHTML=['','قيد الإنشاء','قيد الإكساء','قيد التخطيط'].map(s=>`<button class="tab ${s===pf?'on':''}" data-pf="${s}">${s||'الكل'}</button>`).join('')};
+$('#g2').innerHTML=FN.map(card).join('');
+function rpt(){let u=[];try{u=JSON.parse(localStorage.getItem('mz_u')||'[]')}catch(e){}const RS={office:'مكتب عقاري',contractor:'مقاولات وإكساء',showroom:'معرض'},ex=window.PRT||u.filter(x=>x.st==='معتمد'&&RS[x.role]).map(x=>[x.pub.name,RS[x.role]+' · '+(GV[x.pub.gov]||'')]);$('#g3').innerHTML=PT.concat(ex).map(([t,s])=>`<div class="card flex items-center gap-3 p-4"><div class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pr text-lg font-extrabold text-prf">${esc(t[0])}</div><div><b>${esc(t)}</b><p class="text-sm text-mut">${esc(s)}</p></div></div>`).join('')}rpt();
+const TB=['العروض المتاحة','مشاريع نعمل عليها','التشطيبات والإكساء','شركاؤنا','من نحن'];
+$('#tabs').innerHTML=TB.map((t,i)=>`<button class="tab" data-t="${i}">${t}</button>`).join('');
+function show(i){$$('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==i));TB.forEach((_,k)=>$('#p'+k).classList.toggle('hidden',k!=i));if(i==0&&map)setTimeout(()=>map.invalidateSize(),60)}
+const SL=[['مستشارك العقاري','خطوتك الأولى نحو بيتك تبدأ هنا','نختار لك العروض المعتمدة ونرافقك حتى تسليم المفتاح.','#0b3d36','#0F766E'],['جلب الاستثمار','نفتح أبواب الاستثمار العقاري في كل المحافظات','فرص موثقة للمستثمر المحلي والمغترب.','#1e3a5f','#0F766E'],['رؤيتنا','سوريا مشرقة تُبنى بيتاً بيتاً وحيّاً حيّاً','نؤمن بمستقبل أفضل ونعمل له كل يوم.','#4a3508','#0F766E']];
+let si=0;$('#hero').innerHTML=SL.map(([l,h,p,a,b],i)=>`<div class="sl absolute inset-0 transition-opacity duration-700 ${i?'opacity-0 pointer-events-none':''}" style="background:linear-gradient(120deg,${a},${b})"><svg class="absolute bottom-0 start-0 w-2/3 opacity-25" viewBox="0 0 300 100" aria-hidden="true"><g fill="#fff"><rect x="10" y="40" width="40" height="60"/><rect x="60" y="15" width="50" height="85"/><rect x="120" y="50" width="35" height="50"/><rect x="165" y="25" width="55" height="75"/><rect x="230" y="55" width="50" height="45"/></g></svg><div class="relative mx-auto flex h-full max-w-7xl flex-col justify-center px-6 text-white"><span class="mb-2 text-sm font-bold" style="color:#e8c35a">${l}</span><h1 class="max-w-xl text-2xl font-extrabold leading-snug md:text-4xl">${h}</h1><p class="mt-2 max-w-md text-white/85">${p}</p><button class="mt-4 w-fit rounded-lg px-4 py-2 text-sm font-bold" style="background:#C59B27;color:#fff" data-go="1">تصفح العروض</button></div></div>`).join('')+'<button id="hp" class="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-black/30 px-3 py-1 text-xl text-white" aria-label="السابق">›</button><button id="hn" class="absolute start-2 top-1/2 -translate-y-1/2 rounded-full bg-black/30 px-3 py-1 text-xl text-white" aria-label="التالي">‹</button><div id="dt" class="absolute bottom-3 inset-x-0 flex justify-center gap-2"></div>';
+function go(i){si=(i+SL.length)%SL.length;$$('.sl').forEach((s,k)=>{s.classList.toggle('opacity-0',k!==si);s.classList.toggle('pointer-events-none',k!==si)});$('#dt').innerHTML=SL.map((_,k)=>`<button data-d="${k}" class="h-2 rounded-full ${k===si?'w-6 bg-white':'w-2 bg-white/50'}" aria-label="شريحة ${k+1}"></button>`).join('')}
+go(0);let tm=setInterval(()=>go(si+1),5500);
+const open=h=>{$('#mb').innerHTML=h;$('#md').classList.remove('hidden');$('#md').classList.add('flex')},close=()=>{$('#md').classList.add('hidden');$('#md').classList.remove('flex')};
+const ROLES=['مشتري','صاحب عقار','مكتب عقاري','مقاولون وعمال','أصحاب معارض'];
+function ctForm(c,title){return `<h3 class="mb-1 text-lg font-extrabold">${title}</h3><p class="mb-3 text-sm text-mut">رمز العرض <b dir="ltr">${c}</b>. سيتواصل معك فريق خطوة، ولا تُعرض بيانات المعلن.</p><input id="cn" class="inp mb-2" placeholder="الاسم"><input id="cp" class="inp mb-3" placeholder="رقم هاتفك" inputmode="tel" dir="ltr"><button class="btn w-full" data-send="${c}">إرسال الطلب</button>`}
+document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let b;
+if(b=q('[data-t]'))show(+b.dataset.t);
+else if(b=q('[data-go]'))show(0),$('#tabs').scrollIntoView({behavior:'smooth'});
+else if(b=q('[data-d]')){go(+b.dataset.d);clearInterval(tm)}
+else if(q('#hp')){go(si-1);clearInterval(tm)}else if(q('#hn')){go(si+1);clearInterval(tm)}
+else if(b=q('[data-pf]')){pf=b.dataset.pf;pr()}
+else if(b=q('[data-ct]'))open(ctForm(b.dataset.ct,'تواصل عبر خطوة'));
+else if(b=q('[data-dt]')){const x=ALL[b.dataset.dt];open(`<div class="mb-3 flex h-40 snap-x gap-2 overflow-x-auto rounded-lg">${x.imgs&&x.imgs.length?x.imgs.map(u=>`<img src="${esc(u)}" alt="" class="h-full w-full shrink-0 snap-center object-cover">`).join(''):art(3)}</div><span class="text-xs text-mut">رمز العرض <b dir="ltr">${x.c}</b> · ${x.b}</span><h3 class="text-lg font-extrabold">${x.t}</h3><p class="text-sm text-mut">${x.l}</p><p class="my-2 text-sm">${x.m}</p><p class="text-xl font-extrabold text-pr">${x.p}</p>${x.det?`<ul class="my-3 list-disc space-y-1 pe-1 ps-5 text-sm">${x.det.map(d=>`<li>${d}</li>`).join('')}</ul><a class="mb-3 block text-sm text-pr underline" href="${x.src}" target="_blank" rel="noopener">المصدر</a>`:'<p class="my-3 rounded-lg bg-bg p-3 text-sm text-mut">عرض معتمد من خطوة. بيانات المعلن محفوظة، ويتم ترتيب المعاينة والتفاوض عبر فريقنا.</p>'}<div class="flex gap-2"><button class="btn flex-1" data-ct="${x.c}">تواصل عبر خطوة</button><button class="btn2" data-x="1">إغلاق</button></div>`)}
+else if(b=q('[data-send]')){const nm=$('#cn').value.trim(),ph=$('#cp').value.trim();if(!nm||!ph){$('#cn').focus();return}$('#mb').innerHTML=`<h3 class="text-lg font-extrabold text-pr">وصل طلبك يا ${esc(nm)}</h3><p class="my-2 text-sm text-mut">سنتواصل معك قريباً بخصوص ${esc(b.dataset.send)} (نموذج تجريبي، لا يُرسل شيء فعلياً).</p><button class="btn w-full" data-x="1">حسناً</button>`}
+
+
+
+else if(q('[data-x]')||t===$('#md'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const OUT=[[36.7,35.95],[37.1,42.35],[36.4,41.3],[35.8,40.7],[34.4,39.2],[33.4,38.8],[32.5,37.2],[32.7,36.5],[32.7,35.8],[33.1,35.8],[33.4,35.9],[33.85,36.4],[34.6,36.35],[34.65,35.95],[35.4,35.95],[35.9,35.8]];
+const CLR={'بيع':'#0F766E','إيجار':'#2563eb','استثمار':'#C59B27'};let TL,MG,cur='osm',fb=null;
+if(window.L){try{
+TL={osm:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18}),sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18})};
+map=L.map('map',{zoomControl:false,attributionControl:false}).setView([34.8,38.5],6);TL.osm.addTo(map);MG=L.layerGroup().addTo(map);
+const fail=()=>{if(fb)return;fb=L.layerGroup([L.polygon(OUT,{color:'#0F766E',weight:2,fillColor:'#0F766E',fillOpacity:.12}),...Object.entries(SY).map(([k,g])=>L.marker([g.center[0]+(k==='rif_dimashq'?-.25:0),g.center[1]+(k==='rif_dimashq'?.3:0)],{interactive:false,keyboard:false,icon:L.divIcon({className:'cl',html:g.n,iconSize:[60,14],iconAnchor:[30,7]})}))]).addTo(map);$('#mn').classList.remove('hidden')};
+Object.values(TL).forEach(t=>t.on('tileerror',fail));
+$$('[data-ly]').forEach(b=>b.onclick=()=>{map.removeLayer(TL[cur]);cur=b.dataset.ly;TL[cur].addTo(map);$$('[data-ly]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#zi').onclick=()=>map.zoomIn();$('#zo').onclick=()=>map.zoomOut();
+}catch(e){map=null;$('#mn').textContent='تعذّر تشغيل الخريطة.';$('#mn').classList.remove('hidden')}}else $('#mn').classList.remove('hidden');
+function drawMarkers(r){MG.clearLayers();r.forEach(x=>L.marker([x.la,x.ln],{keyboard:false,title:x.c,icon:L.divIcon({className:'mk',html:'<b style="background:'+CLR[x.of]+'"></b>',iconSize:[22,22],iconAnchor:[11,11]})}).on('click',()=>{info(x);map.flyTo([x.la,x.ln],Math.max(map.getZoom(),15))}).addTo(MG))}
+function info(x){$('#mi').innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2"><div><span class="text-xs">رمز العرض <b dir="ltr" class="text-fg">${x.c}</b> · ${x.b}</span><div class="font-bold text-fg">${x.t}</div><div class="text-xs">${x.l} · <b class="text-pr">${x.p}</b></div></div><div class="flex gap-2"><button class="btn" data-ct="${x.c}">تواصل عبر خطوة</button><button class="btn2" data-dt="${x.c}">التفاصيل</button></div></div>`}
+function focusMap(){if(!map)return;const c=$('#fc').value,a=$('#fa').value;if(a!==''){const pts=ZN[a].m.map(([g,i])=>[SY[g].a[i][1],SY[g].a[i][2]]);if(pts.length>1)map.flyToBounds(pts,{maxZoom:15,padding:[40,40]});else map.flyTo(pts[0],15)}else if(c)map.flyTo(SY[c].center,SY[c].z);else map.flyTo([34.8,38.5],6)}
+areas();list();pr();show(0);
+</script><script>
+(()=>{
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),iso=()=>new Date().toISOString();
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){t2('تعذّر الحفظ: التخزين ممتلئ')}};
+/* ===== طبقة البيانات: Supabase عند توفر المفاتيح، وإلا localStorage ===== */
+let sb=null,live=false,rt=null;
+try{if(SUPABASE_URL&&/^(eyJ|sb_)/.test(SUPABASE_ANON_KEY)&&window.supabase)sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null}
+let U=LS('mz_u',[]),F=LS('mz_f',[]),N=LS('mz_n',[]),ok=false,tb='n';
+const TBL={u:'registrations',f:'offers',n:'notifications'},snap=new Map(),RSL={office:'مكتب عقاري',contractor:'مقاولات وإكساء',showroom:'معرض'};
+const toRow=(t,x)=>t==='u'?{id:x.id,role:x.role,status:x.st,original_data:JSON.parse(x.orig),published_data:x.pub,created_at:x.at}:t==='f'?{id:x.id,code:x.code,status:x.st,original_data:JSON.parse(x.orig),published_data:x.pub,created_at:x.at}:{id:x.id,kind:x.k,rid:x.rid||null,data:x.d||null,read:x.read,created_at:x.at};
+const fromRow=(t,r)=>t==='u'?{id:r.id,role:r.role,st:r.status,at:r.created_at,orig:JSON.stringify(r.original_data),pub:r.published_data}:t==='f'?{id:r.id,code:r.code,st:r.status,at:r.created_at,orig:JSON.stringify(r.original_data),pub:r.published_data}:{id:r.id,k:r.kind,rid:r.rid,d:r.data,read:r.read,at:r.created_at};
+const sig=(t,x)=>t==='n'?String(x.read):JSON.stringify([x.st,x.pub]);
+const mark=()=>{snap.clear();[['u',U],['f',F],['n',N]].forEach(([t,A])=>A.forEach(x=>snap.set(t+x.id,sig(t,x))))};
+function dbErr(e){live=false;SV('mz_u',U);SV('mz_f',F);SV('mz_n',N);t2('تعذّر الاتصال بقاعدة البيانات، حُفظت نسخة محلية مؤقتة')}
+/* الحفظ: إدراج السجل الجديد كاملاً (مع الأصل)، وعند التعديل تُحدَّث الحالة والنسخة المنشورة والقراءة فقط، فلا يُلمس الأصل */
+async function push(){try{for(const[t,A]of[['u',U],['f',F],['n',N]])for(const x of A){const k=t+x.id,s=sig(t,x);
+if(!snap.has(k)){const r=await sb.from(TBL[t]).insert(toRow(t,x));if(r.error)throw r.error;snap.set(k,s)}
+else if(snap.get(k)!==s){const r=await sb.from(TBL[t]).update(t==='n'?{read:x.read}:{status:x.st,published_data:x.pub}).eq('id',x.id);if(r.error)throw r.error;snap.set(k,s)}}}catch(e){dbErr(e)}}
+const sv=()=>{if(live)push();else{SV('mz_u',U);SV('mz_f',F);SV('mz_n',N)}};
+async function loadPub(){const a=await sb.from('offers_public').select('code,published_data'),b=await sb.from('partners_public').select('name,gov,role');if(a.error)throw a.error;if(b.error)throw b.error;
+U=[];N=[];F=a.data.map(r=>({id:'p'+r.code,code:r.code,st:'معتمد',at:'',orig:null,pub:r.published_data}));window.PRT=b.data.map(r=>[r.name,(RSL[r.role]||'')+' · '+(GV[r.gov]||'')]);mark()}
+async function loadAdmin(){const r=await Promise.all(['registrations','offers','notifications'].map(t=>sb.from(t).select('*').order('created_at',{ascending:false})));const e=r.find(x=>x.error);if(e)throw e.error;
+U=r[0].data.map(x=>fromRow('u',x));F=r[1].data.map(x=>fromRow('f',x));N=r[2].data.map(x=>fromRow('n',x));mark()}
+const refresh=()=>{clearTimeout(refresh.t);refresh.t=setTimeout(async()=>{if(!live||!ok)return;try{await loadAdmin();sync();adR()}catch(e){}},500)};
+function watch(){if(!live||rt)return;try{rt=sb.channel('mz').on('postgres_changes',{event:'*',schema:'public'},refresh).subscribe()}catch(e){}setInterval(()=>{if($('#ad'))refresh()},30000)}
+function t2(m){let e=$('#t2');if(!e){e=document.createElement('div');e.id='t2';e.className='fixed inset-x-0 bottom-5 z-[70] text-center pointer-events-none';document.body.append(e)}e.innerHTML='<span class="rounded-full bg-fg px-4 py-2 text-bg">'+esc(m)+'</span>';clearTimeout(e._t);e._t=setTimeout(()=>e.innerHTML='',2600)}
+const en=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const mask=v=>String(v||'').replace(/(?<![\d٠-٩.,])(?:(?:\+|00|٠٠)(?:[\s\-]?[\d٠-٩]){8,14}|[0٠][\d٠-٩](?:[\s\-]?[\d٠-٩]){6,10}|(?:963|971|966|961|962)[\d٠-٩]{8,10})(?![\d٠-٩])/g,'••••••••');
+const wn=p=>{p=en(p).replace(/\D/g,'');return p.startsWith('00')?p.slice(2):p.startsWith('0')?'963'+p.slice(1):p};
+const wl=(p,t)=>'https://wa.me/'+wn(p)+'?text='+encodeURIComponent(t);
+const dt=s=>{try{return new Date(s).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})}catch(e){return s}};
+const PH=['phone','رقم الهاتف / واتساب','tel'],GG=['gov','المحافظة','gov'];
+const RL={buyer:'مشترٍ / مستثمر',owner:'صاحب عقار',office:'مكتب عقاري',contractor:'مقاول / عامل بناء',showroom:'صاحب معرض'};
+const RF={buyer:[['name','الاسم الكامل'],PH,GG,['interest','نوع الاهتمام','sel',['شراء','إيجار','استثمار']]],
+owner:[['name','الاسم الكامل'],PH,GG,['cap','صفة المالك','sel',['مالك مباشر','مفوض']]],
+office:[['name','اسم المكتب'],['boss','اسم المسؤول'],PH,GG,['addr','عنوان المكتب']],
+contractor:[['name','الاسم الكامل أو اسم الورشة'],['spec','التخصص','sel',['بناء','إكساء','كهرباء','صحية','ديكور']],PH,GG],
+showroom:[['name','اسم المعرض / الشركة'],['field','مجال النشاط','sel',['سيراميك','مفروشات','أدوات صحية','مواد بناء']],PH,GG,['addr','العنوان']]};
+Object.values(RF).forEach(a=>a.splice(a.findIndex(x=>x[0]==='gov')+1,0,['area','مكان الإقامة']));
+const DEALS=['بيع','إيجار','استثمار','مشروع قيد الإنشاء','مشروع قيد الإكساء','تشطيبات وإكساء'];
+const SEC={'بيع':'بيع','إيجار':'إيجار','استثمار':'استثمار','مشروع قيد الإنشاء':'مشاريع قيد الإنشاء','مشروع قيد الإكساء':'مشاريع قيد الإكساء','تشطيبات وإكساء':'التشطيبات والإكساء'};
+SEC['مشروع قيد التخطيط']='مشاريع قيد التخطيط';
+const opt=(l,v)=>l.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+const gopt=v=>Object.entries(GV).map(([a,b])=>`<option value="${a}" ${a===v?'selected':''}>${b}</option>`).join('');
+const aopt=(g,v)=>SY[g].a.map((a,i)=>`<option value="${i}" ${i==v?'selected':''}>${esc(sh(a[0]))}</option>`).join('');
+const fh=(f,v='')=>{const[k,l,t,o]=f;const c=t==='gov'?`<select name="${k}" class="inp mt-1">${gopt(v)}</select>`:t==='sel'?`<select name="${k}" class="inp mt-1">${opt(o,v)}</select>`:`<input name="${k}" class="inp mt-1" value="${esc(v)}" ${t==='tel'?'type="tel" inputmode="tel" dir="ltr"':''}>`;return `<label class="block text-sm font-bold">${l}${c}</label>`};
+const F0=r=>JSON.parse(r.orig).fields,gv=g=>GV[g]||'';
+const detOf=(r,f)=>RF[r].filter(x=>!['name','phone','gov'].includes(x[0])).map(x=>[x[1],f[x[0]]]).filter(x=>x[1]).map(x=>x.join(': ')).join(' · ');
+const txtOf=(r,f)=>RF[r].map(x=>x[1]+': '+(x[2]==='gov'?gv(f[x[0]]):f[x[0]]||'')).join('\n');
+const waRec=r=>{const f=F0(r);return `خطوة – سجل جديد\nالاسم: ${f.name}\nالفئة: ${RL[r.role]}\nالهاتف: ${f.phone}\nالمحافظة/المنطقة: ${gv(f.gov)}${f.area?' / '+f.area:''}\nالتفاصيل: ${detOf(r.role,f)}\nالحالة: ${r.st}`};
+const waOff=f=>{const o=F0(f);return `خطوة – عرض جديد\nالكود: ${f.code}\nالعنوان: ${o.title}\nالنوع: ${o.deal} · ${o.ty}\nالمعلن: ${o.name} (${o.phone})\nالمحافظة/المنطقة: ${gv(o.g)} / ${sh(SY[o.g].a[+o.a][0])}\nالسعر: $${o.price||'—'}\nالتفاصيل: ${o.desc||''}`};
+const txtFor=id=>{const u=U.find(x=>x.id===id);if(u)return waRec(u);const f=F.find(x=>x.id===id);return f?waOff(f):''};
+async function copyT(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}t2('تم نسخ نص الرسالة')}
+/* التسجيل */
+function regOpen(r='buyer'){open(`<h3 class="mb-1 text-lg font-extrabold">دخول / تسجيل</h3><p class="mb-3 text-sm text-mut">اختر فئتك فتتغير الحقول. تُراجع إدارة خطوة كل طلب قبل التفعيل.</p><div class="mb-3 flex flex-wrap gap-2">${Object.entries(RL).map(([k,v])=>`<button type="button" class="tab ${k===r?'on':''}" data-rr="${k}">${v}</button>`).join('')}</div><form id="rf" data-r="${r}" class="space-y-2">${RF[r].map(f=>fh(f)).join('')}<button class="btn w-full">إرسال طلب التسجيل</button></form>`)}
+function done(h,p){$('#mb').innerHTML=`<h3 class="text-lg font-extrabold text-pr">${h}</h3><p class="my-3 text-sm leading-7">${p}</p><button class="btn w-full" data-x="1">حسناً</button>`}
+function regSubmit(f){const r=f.dataset.r,fd=Object.fromEntries(new FormData(f));if(!fd.name.trim()||!/\d{7,}/.test(en(fd.phone)))return t2('أدخل الاسم ورقم هاتف صحيحاً');
+const rec={id:uid(),role:r,st:'قيد المراجعة',at:iso(),orig:JSON.stringify({fields:fd,text:txtOf(r,fd),at:iso()}),pub:{name:fd.name,gov:fd.gov||'',area:fd.area||'',det:mask(detOf(r,fd))}};
+U.unshift(rec);N.unshift({id:uid(),k:'reg',rid:rec.id,at:iso(),read:false});sv();done('وصل طلبك يا '+esc(fd.name),'حسابك الآن بحالة <b>قيد المراجعة</b>. ستراجع إدارة خطوة طلبك وتتواصل معك قريباً.')}
+function offOpen(){open(`<h3 class="mb-1 text-lg font-extrabold">أضف عرضك</h3><p class="mb-3 text-sm text-mut">يُراجع الفريق العرض قبل نشره، ولا يظهر رقمك للزوار.</p><form id="of" class="space-y-2"><label class="block text-sm font-bold">عنوان العرض<input name="title" class="inp mt-1"></label><label class="block text-sm font-bold">اسمك<input name="name" class="inp mt-1"></label><label class="block text-sm font-bold">رقم الهاتف / واتساب<input name="phone" type="tel" dir="ltr" class="inp mt-1"></label><div class="grid grid-cols-2 gap-2"><label class="block text-sm font-bold">نوع العرض<select name="deal" class="inp mt-1">${opt(DEALS)}</select></label><label class="block text-sm font-bold">نوع العقار<select name="ty" class="inp mt-1">${opt(TYP)}</select></label><label class="block text-sm font-bold">المحافظة<select name="g" class="inp mt-1">${gopt('damascus')}</select></label><label class="block text-sm font-bold">المنطقة<select name="a" class="inp mt-1">${aopt('damascus')}</select></label></div><label class="block text-sm font-bold">السعر (دولار)<input name="price" type="number" min="0" class="inp mt-1"></label><label class="block text-sm font-bold">التفاصيل<textarea name="desc" rows="3" class="inp mt-1"></textarea></label><button class="btn w-full">إرسال العرض للمراجعة</button></form>`)}
+function offSubmit(f){const fd=Object.fromEntries(new FormData(f));if(!fd.title.trim()||!fd.name.trim()||!/\d{7,}/.test(en(fd.phone)))return t2('أدخل العنوان والاسم ورقم هاتف صحيحاً');
+const o={id:uid(),code:'MZ-S'+uid().slice(-6).toUpperCase(),st:'قيد المراجعة',at:iso(),orig:JSON.stringify({fields:fd,text:fd.desc,at:iso()}),pub:{t:fd.title,g:fd.g,a:+fd.a,deal:fd.deal,ty:fd.ty,price:+fd.price||0,txt:mask(fd.desc)}};
+F.unshift(o);N.unshift({id:uid(),k:'off',rid:o.id,at:iso(),read:false});sv();done('وصل عرضك','تم حفظ عرضك بالرمز <b dir="ltr">'+o.code+'</b> بحالة <b>قيد المراجعة</b>. ستراجعه إدارة خطوة وتتواصل معك.')}
+/* ربط العروض المعتمدة بالموقع */
+const offObj=f=>{const p=f.pub,q=SY[p.g].a[p.a]||SY[p.g].a[0],pj=/مشروع/.test(p.deal);return{c:f.code,t:esc(p.t),g:p.g,a:p.a,ty:esc(p.ty),of:p.deal,b:pj?p.deal.replace('مشروع ',''):/تشطيب/.test(p.deal)?'إكساء':p.deal,la:q[1],ln:q[2],l:gv(p.g)+' – '+esc(sh(q[0])),m:esc([p.ty,p.txt].filter(Boolean).join(' · ').slice(0,90)),p:'$'+(p.price||0).toLocaleString('en')+(p.deal==='إيجار'?' / شهرياً':''),sub:1}};
+function sync(){if(live&&ok)window.PRT=U.filter(x=>x.st==='معتمد'&&RSL[x.role]).map(x=>[x.pub.name,RSL[x.role]+' · '+gv(x.pub.gov)]);for(const A of[O,PJ,FN])for(let i=A.length-1;i>=0;i--)if(A[i].sub)A.splice(i,1);
+F.filter(f=>f.st==='معتمد').forEach(f=>{const x=Object.assign(offObj(f),ex(f.pub),{pn:+f.pub.price||0});x.img=x.imgs[0];(/مشروع/.test(f.pub.deal)?PJ:/تشطيب/.test(f.pub.deal)?FN:O).push(x);ALL[x.c]=x});
+rpt();list();pr();$('#g2').innerHTML=FN.map(card).join('')}
+/* لوحة الإدارة */
+const stB=s=>`<span class="rounded-full px-2 py-0.5 text-xs font-bold ${s==='معتمد'?'bg-pr text-prf':s==='مرفوض'?'bg-red-600 text-white':'bg-gd text-white'}">${s}</span>`;
+const bt=(a,id,l,c='btn2')=>`<button class="${c} !px-2 !py-1 !text-xs" data-${a}="${id}">${l}</button>`;
+const wa=(p,t)=>`<a class="btn2 !px-2 !py-1 !text-xs" href="${esc(wl(p,t))}" target="_blank" rel="noopener">واتساب</a>`;
+function adOpen(){let o=$('#ad');if(!o){o=document.createElement('div');o.id='ad';o.className='fixed inset-0 z-[45] overflow-auto bg-bg';o.style.paddingTop='env(safe-area-inset-top,0px)';document.body.append(o)}adR()}
+function adR(){const o=$('#ad');if(!o)return;const nu=N.filter(n=>!n.read).length,tabs=[['n','إشعارات الإدارة'+(nu?' ('+nu+')':'')],...Object.entries(RL).map(([k,v])=>[k,v+' ('+U.filter(u=>u.role===k).length+')']),['off','العروض ('+F.length+')'],['ex','التصدير']];
+o.innerHTML=`<div class="mx-auto max-w-7xl p-3"><div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 class="text-xl font-extrabold text-pr">لوحة إدارة خطوة <span class="text-xs font-normal text-mut">${live?'● متصلة بـ Supabase':'● وضع تجريبي محلي'}</span></h2><div class="flex gap-2">${live?'<button class="btn2" data-lo="1">خروج</button>':''}<button class="btn" data-ex="all">تصدير الكل (3 ملفات Excel)</button><button class="btn2" data-adx="1">إغلاق</button></div></div><div class="mb-3 flex gap-2 overflow-x-auto pb-1">${tabs.map(([k,l])=>`<button class="tab ${k===tb?'on':''}" data-at="${k}">${l}</button>`).join('')}</div><div id="ac">${tb==='n'?vN():tb==='off'?vO():tb==='ex'?vE():vT(tb)}</div></div>`}
+function nI(n){if(n.k==='lead'){const d=n.d;return{h:`طلب تواصل على ${esc(d.c)} من ${esc(d.name)}`,s:esc(d.phone),t:`خطوة – طلب تواصل\nالعرض: ${d.c}\nالاسم: ${d.name}\nالهاتف: ${d.phone}`,p:d.phone}}
+if(n.k==='off'){const f=F.find(x=>x.id===n.rid);if(!f)return null;const o=F0(f);return{h:`عرض جديد: ${esc(o.title)} — ${esc(o.deal)} — ${esc(o.name)}`,s:`${gv(o.g)} · ${esc(o.phone)} · ${esc(o.desc||'')}`,t:waOff(f),p:o.phone,tab:'off'}}
+const r=U.find(x=>x.id===n.rid);if(!r)return null;const f=F0(r);return{h:`تسجيل جديد: ${esc(f.name)} — الفئة: ${RL[r.role]}`,s:`${gv(f.gov)}${f.area?' / '+esc(f.area):''} · ${esc(f.phone)} · ${esc(detOf(r.role,f))}`,t:waRec(r),p:f.phone,tab:r.role}}
+const vN=()=>N.map(n=>{const i=nI(n);if(!i)return '';return `<div class="card mb-2 p-3 ${n.read?'':'!border-gd'}"><div class="font-bold">${i.h}</div><div class="mt-1 text-sm text-mut">${i.s}</div><div class="mt-2 flex flex-wrap items-center gap-1"><span class="text-xs text-mut">${dt(n.at)}</span>${wa(i.p,i.t)}${bt('ncp',n.id,'نسخ الرسالة')}${i.tab?bt('op',i.tab,'فتح الجدول'):''}${n.read?'':bt('nr',n.id,'تحديد كمقروء')}</div></div>`}).join('')||'<p class="text-mut">لا توجد إشعارات بعد.</p>';
+const vT=r=>{const rs=U.filter(u=>u.role===r);return `<div class="mb-2 flex flex-wrap gap-2"><button class="btn2" data-csv="${r}">تصدير CSV</button><button class="btn2" data-xl="${r}">تصدير Excel</button></div><div class="card sc"><table class="w-full text-sm"><thead><tr class="bg-bg text-mut">${RF[r].map(f=>`<th class="p-2 text-start">${f[1]}</th>`).join('')}<th class="p-2 text-start">الحالة</th><th class="p-2 text-start">التاريخ</th><th></th></tr></thead><tbody>${rs.map(u=>{const f=F0(u);return `<tr class="border-t border-bd">${RF[r].map(x=>`<td class="p-2">${esc(x[2]==='gov'?gv(f.gov):f[x[0]]||'')}</td>`).join('')}<td class="p-2">${stB(u.st)}</td><td class="p-2">${dt(u.at)}</td><td class="flex flex-wrap gap-1 p-2">${bt('ap',u.id,'اعتماد','btn')}${bt('rj',u.id,'رفض')}${bt('ed',u.id,'تعديل / الأصل')}${wa(f.phone,waRec(u))}${bt('cp',u.id,'نسخ')}</td></tr>`}).join('')||'<tr><td class="p-4 text-mut" colspan="9">لا توجد سجلات بعد</td></tr>'}</tbody></table></div>`};
+const vO=()=>`<div class="mb-2 flex flex-wrap gap-2"><button class="btn2" data-csv="off">تصدير CSV</button><button class="btn2" data-xl="off">تصدير Excel</button></div><div class="card sc"><table class="w-full text-sm"><thead><tr class="bg-bg text-mut"><th class="p-2 text-start">الكود</th><th class="p-2 text-start">العنوان</th><th class="p-2 text-start">النوع</th><th class="p-2 text-start">الموقع</th><th class="p-2 text-start">السعر</th><th class="p-2 text-start">المعلن</th><th class="p-2 text-start">الحالة</th><th></th></tr></thead><tbody>${F.map(f=>{const o=F0(f);return `<tr class="border-t border-bd"><td class="p-2" dir="ltr">${f.code}</td><td class="p-2">${esc(o.title)}</td><td class="p-2">${esc(o.deal)} · ${esc(o.ty)}</td><td class="p-2">${gv(o.g)} / ${esc(sh(SY[o.g].a[+o.a][0]))}</td><td class="p-2">${esc(o.price||'')}</td><td class="p-2">${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span></td><td class="p-2">${stB(f.st)}</td><td class="flex flex-wrap gap-1 p-2">${bt('ap',f.id,'اعتماد','btn')}${bt('rj',f.id,'رفض')}${bt('ed',f.id,'تعديل / الأصل')}${wa(o.phone,waOff(f))}${bt('cp',f.id,'نسخ')}</td></tr>`}).join('')||'<tr><td class="p-4 text-mut" colspan="8">لا توجد عروض مرسلة بعد. العروض التجريبية تدخل في ملف التصدير.</td></tr>'}</tbody></table></div>`;
+const vE=()=>`<div class="grid gap-3 md:grid-cols-3">${[[1,'العملاء والمستثمرون','المشترون، المستثمرون، أصحاب العقارات'],[2,'الشركات والمكاتب','المكاتب العقارية، المقاولون وعمال البناء، أصحاب المعارض'],[3,'العروض','بيع، إيجار، استثمار، مشاريع قيد الإنشاء والإكساء، التشطيبات والإكساء']].map(([n,t,d])=>`<div class="card p-4"><b class="text-pr">ملف ${n}: ${t}</b><p class="my-2 text-sm text-mut">${d}. ورقة لكل محافظة، وداخلها قسم مستقل لكل صنف مع البيانات الأصلية للإدارة.</p><button class="btn w-full" data-ex="${n}">تصدير Excel</button></div>`).join('')}</div><p class="mt-3 text-xs text-mut">السجلات محفوظة محلياً في هذا المتصفح (localStorage). لا يوجد حذف: التعديل يمس النسخة المنشورة فقط.</p>`;
+/* التعديل: الأصل مقفل */
+function edOpen(id){const u=U.find(x=>x.id===id),f=u?null:F.find(x=>x.id===id),r=u||f,o=JSON.parse(r.orig),p=r.pub;
+const lock=`<div class="mb-3 rounded-lg border border-bd bg-bg p-2 text-xs"><b>🔒 النسخة الأصلية (للقراءة فقط · ${dt(o.at)})</b><pre class="mt-1 whitespace-pre-wrap font-tj">${esc(u?o.text:waOff(f))}</pre></div>`;
+const form=u?`<label class="block text-sm font-bold">الاسم المنشور<input name="name" class="inp mt-1" value="${esc(p.name)}"></label><label class="block text-sm font-bold">المحافظة<select name="gov" class="inp mt-1">${gopt(p.gov)}</select></label><label class="block text-sm font-bold">مكان الإقامة<input name="area" class="inp mt-1" value="${esc(p.area)}"></label><label class="block text-sm font-bold">التفاصيل المنشورة<textarea name="det" rows="3" class="inp mt-1">${esc(p.det)}</textarea></label>`:
+`<label class="block text-sm font-bold">العنوان<input name="t" class="inp mt-1" value="${esc(p.t)}"></label><div class="grid grid-cols-2 gap-2"><label class="block text-sm font-bold">النوع<select name="deal" class="inp mt-1">${opt(DEALS,p.deal)}</select></label><label class="block text-sm font-bold">العقار<select name="ty" class="inp mt-1">${opt(TYP,p.ty)}</select></label><label class="block text-sm font-bold">المحافظة<select name="g" class="inp mt-1">${gopt(p.g)}</select></label><label class="block text-sm font-bold">المنطقة<select name="a" class="inp mt-1">${aopt(p.g,p.a)}</select></label></div><label class="block text-sm font-bold">السعر<input name="price" type="number" class="inp mt-1" value="${p.price}"></label><label class="block text-sm font-bold">النص المنشور (بلا أرقام هواتف)<textarea name="txt" rows="3" class="inp mt-1">${esc(p.txt)}</textarea></label>`;
+open(`<h3 class="mb-2 text-lg font-extrabold">النسخة المنشورة القابلة للتعديل</h3>${lock}<form id="ef" data-id="${id}" class="space-y-2">${form}<div class="flex gap-2"><button class="btn flex-1">حفظ النسخة المنشورة</button><button type="button" class="btn2" data-rs="${id}">استعادة من الأصل</button></div></form>`)}
+function edSave(f){const id=f.dataset.id,fd=Object.fromEntries(new FormData(f)),u=U.find(x=>x.id===id);if(u)Object.assign(u.pub,{name:fd.name,gov:fd.gov,area:fd.area,det:mask(fd.det)});else{const o=F.find(x=>x.id===id);Object.assign(o.pub,{t:fd.t,deal:fd.deal,ty:fd.ty,g:fd.g,a:+fd.a,price:+fd.price||0,txt:mask(fd.txt)})}sv();sync();adR();close();t2('حُفظت النسخة المنشورة، والأصل لم يتغير')}
+function restore(id){const u=U.find(x=>x.id===id),r=u||F.find(x=>x.id===id),o=F0(r);if(u)u.pub={name:o.name,gov:o.gov||'',area:o.area||'',det:mask(detOf(u.role,o))};else r.pub={...ex(o),t:o.title,g:o.g,a:+o.a,deal:o.deal,ty:o.ty,price:+o.price||0,txt:mask(o.desc)};sv();sync();adR();edOpen(id)}
+function setSt(id,st){const r=U.find(x=>x.id===id)||F.find(x=>x.id===id);if(!r)return;r.st=st;sv();sync();adR()}
+/* التصدير */
+const HC=['الاسم','الصفة / النوع','رقم الهاتف / واتساب','المحافظة','مكان الإقامة','التفاصيل','الحالة','تاريخ التسجيل','رابط واتساب','النص الأصلي (مقفل)'];
+const rowU=r=>{const o=JSON.parse(r.orig),f=o.fields;return[f.name,f.interest||f.cap||f.spec||f.field||(f.boss?'مسؤول: '+f.boss:''),f.phone,gv(f.gov),f.area||'',detOf(r.role,f),r.st,r.at.slice(0,10),wl(f.phone,waRec(r)),o.text]};
+const HO=['كود العرض','العنوان','النوع','المحافظة','المنطقة','السعر','التفاصيل','المعلن (للإدارة)','هاتف المعلن','الحالة','رابط واتساب','النص الأصلي (مقفل)'];
+function offX(){const X=[];O.filter(x=>!x.sub).forEach(x=>X.push({g:x.g,s:SEC[x.of],r:[x.c,x.t,x.ty,gv(x.g),sh(SY[x.g].a[x.a][0]),x.p,x.m,'—','—','معتمد (تجريبي)','','']}));
+PJ.filter(x=>!x.sub).forEach(x=>X.push({g:x.g,s:'مشاريع '+x.b,r:[x.c,x.t,'مشروع',gv(x.g),(x.l.split(' – ')[1]||''),x.p,x.m,'—','—','معتمد (تجريبي)','','']}));
+FN.filter(x=>!x.sub).forEach(x=>X.push({g:'',s:'التشطيبات والإكساء',r:[x.c,x.t,'إكساء','كل المحافظات','',x.p,x.m,'—','—','معتمد (تجريبي)','','']}));
+F.forEach(f=>{const o=F0(f),p=f.pub;X.push({g:p.g,s:SEC[p.deal],r:[f.code,p.t,p.ty,gv(p.g),sh(SY[p.g].a[p.a][0]),p.price,p.txt,o.name,o.phone,f.st,wl(o.phone,waOff(f)),o.desc||'']})});return X.map(x=>(x.r.push(...xc(x.r[0])),x))}
+function wbOf(secs,items,gk,head,row){const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};let any=0;
+[...Object.keys(GV),''].forEach(g=>{const a=[];secs.forEach(([n,p])=>{const rs=items.filter(x=>gk(x)===g&&p(x));if(rs.length)a.push(['▪ '+n+' ('+rs.length+')'],head,...rs.map(row),[])});if(!a.length)return;any=1;const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=head.map(()=>({wch:24}));XLSX.utils.book_append_sheet(wb,ws,g?GV[g]:'كل المحافظات')});
+if(!any)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['لا توجد سجلات بعد']]),'لا بيانات');return wb}
+const S1=[['المشترون',u=>u.role==='buyer'&&F0(u).interest!=='استثمار'],['المستثمرون',u=>u.role==='buyer'&&F0(u).interest==='استثمار'],['أصحاب العقارات',u=>u.role==='owner']];
+const S2=[['المكاتب العقارية',u=>u.role==='office'],['المقاولون وعمال البناء',u=>u.role==='contractor'],['أصحاب المعارض',u=>u.role==='showroom']];
+const S3=Object.values(SEC).map(n=>[n,x=>x.s===n]);
+async function saveF(name,data){let d=null;try{d=window.claude?await claude.use('downloads'):null}catch(e){}
+if(d){try{await d.save({filename:name,data});return t2('تم تجهيز '+name)}catch(e){if(e&&e.code==='declined')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();t2('تم تنزيل '+name)}
+const day=()=>new Date().toISOString().slice(0,10),xw=wb=>XLSX.write(wb,{bookType:'xlsx',type:'array'});
+async function exp(n){if(!window.XLSX)return t2('تعذّر تحميل مكتبة Excel (SheetJS)');
+const wb=n===1?wbOf(S1,U.filter(u=>u.role==='buyer'||u.role==='owner'),u=>F0(u).gov,HC,rowU):n===2?wbOf(S2,U.filter(u=>!['buyer','owner'].includes(u.role)),u=>F0(u).gov,HC,rowU):wbOf(S3,offX(),x=>x.g,HO,x=>x.r);
+await saveF(['','خطوة-العملاء-والمستثمرون','خطوة-الشركات-والمكاتب','خطوة-العروض'][n]+'-'+day()+'.xlsx',xw(wb))}
+async function expAll(){for(const n of[1,2,3])await exp(n)}
+const tbl=k=>k==='off'?[HO,F.map(f=>{const o=F0(f),p=f.pub;return[f.code,p.t,p.ty,gv(p.g),sh(SY[p.g].a[p.a][0]),p.price,p.txt,o.name,o.phone,f.st,wl(o.phone,waOff(f)),o.desc||'',...xc(f.code)]})]:[HC,U.filter(u=>u.role===k).map(rowU)];
+function csvT(k){const[h,r]=tbl(k),c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';saveF('خطوة-'+(RL[k]||'العروض').replace(/[\/ ]/g,'')+'-'+day()+'.csv','\ufeff'+[h,...r].map(x=>x.map(c).join(',')).join('\r\n'))}
+function xlT(k){if(!window.XLSX)return t2('تعذّر تحميل مكتبة Excel (SheetJS)');const[h,r]=tbl(k),wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...r]),'السجلات');saveF('خطوة-'+(RL[k]||'العروض').replace(/[\/ ]/g,'')+'-'+day()+'.xlsx',xw(wb))}
+const loginHtml=()=>live?'<h3 class="mb-2 text-lg font-extrabold">دخول الإدارة</h3><form id="pf2" class="space-y-2"><input name="em" type="email" dir="ltr" class="inp" placeholder="البريد الإلكتروني"><input name="pw" type="password" class="inp" placeholder="كلمة المرور"><button class="btn w-full">دخول</button></form><p class="mt-2 text-xs text-mut">حساب مدير منشأ في Supabase Auth.</p>':'<h3 class="mb-2 text-lg font-extrabold">دخول الإدارة</h3><form id="pf2" class="space-y-2"><input name="pw" type="password" class="inp" placeholder="الرمز (تجريبي: 1234)"><button class="btn w-full">دخول</button></form><p class="mt-2 text-xs text-mut">وضع تجريبي: رمز داخل الصفحة وليس حماية حقيقية.</p>';
+async function enter(){if(!ok)return open(loginHtml());if(live){try{await loadAdmin();watch()}catch(e){t2('تعذّر تحديث البيانات')}}adOpen()}
+async function logout(){try{await sb.auth.signOut()}catch(e){}ok=false;$('#ad').remove();try{await loadPub()}catch(e){}sync()}
+/* ===== خطوة: الحسابات والعروض والصور =====
+إعداد Supabase (مرة واحدة):
+ 1) Authentication ← Providers ← Email: أوقف "Confirm email".
+ 2) Storage: أنشئ bucket عاماً باسم offers-images.
+ 3) نفّذ في SQL Editor (بعد وضع بريد المدير). تنبيه: يحذف سياسات الجداول الثلاثة القديمة ويستبدلها.
+create table if not exists khutwa_admins(user_id uuid primary key);
+alter table khutwa_admins enable row level security;
+insert into khutwa_admins select id from auth.users where email='ADMIN@EMAIL.COM' on conflict do nothing;
+create or replace function khutwa_is_admin() returns boolean language sql security definer set search_path=public
+ as $$ select exists(select 1 from khutwa_admins where user_id=auth.uid()) $$;
+alter table registrations add column if not exists user_id uuid default auth.uid();
+alter table offers add column if not exists user_id uuid default auth.uid();
+do $$ declare p record; begin for p in select policyname,tablename from pg_policies where schemaname='public'
+ and tablename in('registrations','offers','notifications') loop execute format('drop policy %I on %I',p.policyname,p.tablename); end loop; end $$;
+alter table registrations enable row level security;
+alter table offers enable row level security;
+alter table notifications enable row level security;
+create policy a1 on registrations for all using(khutwa_is_admin()) with check(khutwa_is_admin());
+create policy a2 on offers for all using(khutwa_is_admin()) with check(khutwa_is_admin());
+create policy a3 on notifications for all using(khutwa_is_admin()) with check(khutwa_is_admin());
+create policy u1 on registrations for insert to authenticated with check(user_id=auth.uid() and status='قيد المراجعة');
+create policy u2 on offers for insert to authenticated with check(user_id=auth.uid() and status='قيد المراجعة');
+create policy u3 on offers for select to authenticated using(user_id=auth.uid());
+create policy u4 on notifications for insert to anon,authenticated with check(read=false);
+create policy img on storage.objects for insert to authenticated
+ with check(bucket_id='offers-images' and (storage.foldername(name))[1]=auth.uid()::text);
+create table if not exists site_content(id uuid primary key default gen_random_uuid(),kind text not null,data jsonb not null,created_at timestamptz default now());
+alter table site_content enable row level security;
+create policy s1 on site_content for select using(true);
+create policy s2 on site_content for all using(khutwa_is_admin()) with check(khutwa_is_admin());
+*/
+let me=LS('kh_me',null);if(sb)me=null;
+const CC=[['963','سوريا'],['971','الإمارات'],['966','السعودية'],['90','تركيا'],['961','لبنان'],['962','الأردن'],['20','مصر'],['964','العراق'],['974','قطر'],['965','الكويت'],['973','البحرين'],['968','عُمان'],['49','ألمانيا'],['46','السويد'],['31','هولندا'],['33','فرنسا'],['44','بريطانيا'],['1','أمريكا/كندا']];
+const intl=(c,p)=>{p=en(p).replace(/[^\d+]/g,'').replace(/^00/,'+');return p[0]==='+'?p:'+'+c+p.replace(/^0+/,'')};
+const okPh=p=>/^\+\d{9,15}$/.test(p),mail=p=>p.slice(1)+'@users.khutwa.app';
+const lb=(l,c)=>`<label class="block text-sm font-bold">${l}${c}</label>`;
+const inp=(n,l,a='')=>lb(l,`<input name="${n}" class="inp mt-1" ${a}>`),sel=(n,l,o)=>lb(l,`<select name="${n}" class="inp mt-1">${o}</select>`);
+const phoneF=()=>lb('رقم الهاتف / واتساب',`<span class="mt-1 flex gap-2" dir="ltr"><select name="cc" class="inp !w-36" aria-label="رمز الدولة">${CC.map(([c,n])=>`<option value="${c}">+${c} ${n}</option>`).join('')}</select><input name="phone" type="tel" inputmode="tel" class="inp"></span>`);
+const passF=()=>inp('pass','كلمة المرور (6 أحرف على الأقل)','type="password" minlength="6"');
+const extra=r=>RF[r].filter(x=>!['name','phone','gov','area'].includes(x[0])).map(x=>fh(x)).join('');
+const person=r=>inp('name',r==='office'?'اسم المكتب':'الاسم')+phoneF()+passF()+inp('area','مكان الإقامة')+sel('gov','المحافظة',gopt('damascus'))+extra(r);
+const ex=o=>({sq:+o.sq||0,rm:+o.rm||0,bt:+o.bt||0,fn:o.fn||'',imgs:(o.imgs||[]).filter(u=>/^(https:|data:image)/.test(u))});
+HO.push('المساحة م²','الغرف','الحمامات','الإكساء','الصور');
+const xc=c=>{const f=F.find(x=>x.code===c),x=f?ex(f.pub):ALL[c]||{};return[x.sq||'',x.rm||'',x.bt||'',x.fn||'',(x.imgs||[]).filter(u=>u[0]==='h').join(' ')]};
+const isAdmin=async()=>{const r=await sb.rpc('khutwa_is_admin');return r.data===true};
+const head=()=>$('#lg2').textContent=me?'حسابي':'دخول / تسجيل';
+async function loadMe(u){const m=u.user_metadata;if(m&&m.role){me={...m,id:u.id};head()}}
+function logIn(tab='new',r='buyer'){open(`<h3 class="mb-3 text-lg font-extrabold">دخول / تسجيل</h3><div class="mb-3 flex gap-2"><button class="tab ${tab==='new'?'on':''}" data-kt="new">حساب جديد</button><button class="tab ${tab==='in'?'on':''}" data-kt="in">لديّ حساب</button></div>${tab==='new'?`<div class="mb-3 flex flex-wrap gap-2">${Object.entries(RL).map(([k,v])=>`<button class="tab ${k===r?'on':''}" data-rr="${k}">${v}</button>`).join('')}</div><form id="rf" data-r="${r}" class="space-y-2">${person(r)}<button class="btn w-full">إنشاء الحساب</button></form>`:`<form id="lf" class="space-y-2">${phoneF()}${passF()}<button class="btn w-full">دخول</button></form>`}`)}
+async function signUp(r,d){const phone=intl(d.cc,d.phone);
+ if(!d.name.trim()||!okPh(phone))throw'أدخل الاسم ورقم هاتف صحيحاً';if((d.pass||'').length<6)throw'كلمة المرور 6 أحرف على الأقل';
+ const f={phone};RF[r].forEach(x=>{if(x[0]!=='phone')f[x[0]]=d[x[0]]||''});const u={role:r,name:d.name.trim(),phone,area:f.area,gov:f.gov};
+ if(sb){const a=await sb.auth.signUp({email:mail(phone),password:d.pass,options:{data:u}});if(a.error)throw/registered/i.test(a.error.message)?'هذا الرقم مسجّل، اختر «لديّ حساب»':'تعذّر إنشاء الحساب: '+a.error.message;if(!a.data.session)throw'أوقف Confirm email في إعدادات Supabase';me={...u,id:a.data.user.id}}
+ else{const A=LS('kh_acc',[]);if(A.some(x=>x.phone===phone))throw'هذا الرقم مسجّل، اختر «لديّ حساب»';me={...u,id:uid()};SV('kh_acc',[...A,me]);SV('kh_me',me)}
+ const rec={id:uid(),role:r,st:'قيد المراجعة',at:iso(),orig:JSON.stringify({fields:f,text:txtOf(r,f),at:iso()}),pub:{name:f.name,gov:f.gov,area:f.area,det:mask(detOf(r,f))}};
+ await add('u',rec,'reg');head()}
+async function add(t,x,k){const n={id:uid(),k,rid:x.id,at:iso(),read:false};
+ if(sb){for(const[a,b]of[[t,x],['n',n]]){const q=await sb.from(TBL[a]).insert(toRow(a,b));if(q.error)throw'تعذّر الحفظ: '+q.error.message;snap.set(a+b.id,sig(a,b))}if(t==='f')x.uid=me.id}
+ else{if(t==='f')x.uid=me.id;(t==='u'?U:F).unshift(x);N.unshift(n);sv()}}
+async function account(){if(!me)return logIn();let l=F.filter(f=>f.uid===me.id);
+ if(sb){const q=await sb.from('offers').select('*').eq('user_id',me.id).order('created_at',{ascending:false});if(q.error)return t2('تعذّر تحميل عروضك');l=q.data.map(x=>fromRow('f',x))}
+ const hint={buyer:'تابع العروض وأرسل طلباتك، ويمكنك أيضاً عرض عقارك.',owner:'أضف عقارك للبيع أو الإيجار وتابع اعتماده.',office:'أضف عروض مكتبك وتابع حالتها.',contractor:'أضف خدماتك في الإكساء أو مشاريعك.',showroom:'أضف منتجات معرضك وعروض الإكساء.'};
+ open(`<h3 class="text-lg font-extrabold">حسابي: ${esc(me.name)}</h3><p class="text-sm text-mut">${RL[me.role]} · <bdi dir="ltr">${esc(me.phone)}</bdi> · ${esc(me.area||'')}</p><p class="my-2 text-sm">${hint[me.role]}</p><button class="btn w-full" data-new="1">أضف عرضاً</button><h4 class="mt-4 font-bold">عروضي (${l.length})</h4>${l.map(f=>`<div class="mt-2 flex items-center justify-between gap-2 rounded-lg border border-bd p-2 text-sm"><span>${esc(f.pub.t)}<br><bdi class="text-xs text-mut">${f.code}</bdi></span>${stB(f.st)}</div>`).join('')||'<p class="text-sm text-mut">لم تضف أي عرض بعد.</p>'}<button class="mt-4 w-full text-sm underline" data-out="1">تسجيل الخروج</button><button class="btn2 mt-2 w-full" data-x="1">إغلاق</button>`)}
+function newOffer(){const n=(k,l)=>inp(k,l,'type="number" min="0" inputmode="numeric"');
+ open(`<h3 class="mb-1 text-lg font-extrabold">أضف عرضك</h3><p class="mb-3 text-sm text-mut">يُراجع الفريق العرض قبل نشره، ولا يظهر رقمك للزوار.</p><form id="of" class="space-y-2">${inp('title','عنوان العرض')}<div class="grid grid-cols-2 gap-2">${sel('deal','نوع العرض',opt(DEALS))}${sel('ty','نوع العقار',opt(TYP))}${sel('g','محافظة العقار',gopt('damascus'))}${sel('a','الحي',aopt('damascus'))}${n('price','السعر ($)')}${n('sq','المساحة (م²)')}${n('rm','عدد الغرف')}${n('bt','عدد الحمامات')}</div>${sel('fn','حالة الإكساء',opt(['','على العظم','عادي','ديلوكس','سوبر ديلوكس']))}${lb('التفاصيل','<textarea name="desc" rows="3" class="inp mt-1"></textarea>')}${inp('pics','الصور (حتى 5)','type="file" accept="image/*" multiple')}${me?'':`<h4 class="pt-2 font-extrabold">بياناتك (يُنشأ لك حساب تلقائياً)</h4>${sel('role','صفتك',Object.entries(RL).map(([k,v])=>`<option value="${k}" ${k==='owner'?'selected':''}>${v}</option>`).join(''))}${inp('name','الاسم')}${phoneF()}${passF()}${inp('area','مكان الإقامة')}<button type="button" class="text-sm underline" data-kt="in">لديّ حساب</button>`}<button class="btn w-full">إرسال العرض</button></form>`)}
+async function shrink(file){const im=await createImageBitmap(file),k=Math.min(1,(sb?1280:560)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ const to=t=>new Promise(r=>c.toBlob(r,t,sb?.72:.6));let b=await to('image/webp');if(!b||b.type!=='image/webp')b=await to('image/jpeg');return b}
+async function upload(files,id){const out=[];for(const[i,file]of files.entries()){let b;try{b=await shrink(file)}catch(e){throw'تعذّرت قراءة الصورة: '+file.name}
+ if(sb){const p=`${me.id}/${id}-${i}.${b.type.split('/')[1]}`,q=await sb.storage.from('offers-images').upload(p,b,{contentType:b.type});if(q.error)throw'تعذّر رفع الصورة: '+q.error.message;out.push(sb.storage.from('offers-images').getPublicUrl(p).data.publicUrl)}
+ else out.push(await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}))}return out}
+async function sendOffer(form){const d=Object.fromEntries(new FormData(form)),files=[...form.elements.pics.files];delete d.pics;
+ if(!d.title.trim())throw'أدخل عنوان العرض';if(files.length>5)throw'الحد الأقصى 5 صور';
+ if(!me)await signUp(d.role,{...d,gov:d.g});
+ delete d.pass;const id=uid();d.imgs=await upload(files,id);d.name=me.name;d.phone=me.phone;
+ const o={id,code:'MZ-S'+uid().slice(-6).toUpperCase(),st:'قيد المراجعة',at:iso(),orig:JSON.stringify({fields:d,text:d.desc,at:iso()}),pub:{...ex(d),t:d.title,g:d.g,a:+d.a,deal:d.deal,ty:d.ty,price:+d.price||0,txt:mask(d.desc)}};
+ await add('f',o,'off');done('وصل عرضك','رمزه <b dir="ltr">'+o.code+'</b> وحالته <b>قيد المراجعة</b>. تابعه من صفحة <b>حسابي</b>.')}
+async function signIn(d){const phone=intl(d.cc,d.phone);
+ if(sb){const a=await sb.auth.signInWithPassword({email:mail(phone),password:d.pass});if(a.error)throw'الرقم أو كلمة المرور غير صحيحة';await loadMe(a.data.user)}
+ else{me=LS('kh_acc',[]).find(x=>x.phone===phone)||null;if(!me)throw'لا يوجد حساب بهذا الرقم';SV('kh_me',me)}head();await account()}
+regOpen=(r='buyer')=>me?account():logIn('new',r);offOpen=newOffer;
+const run=async(f,job)=>{if(f.dataset.busy)return;f.dataset.busy=1;const b=f.querySelector('button:not([type])'),t=b.textContent;b.textContent='جارٍ الإرسال…';try{await job()}catch(e){t2(typeof e==='string'?e:'حدث خطأ، حاول مجدداً')}delete f.dataset.busy;b.textContent=t};
+regSubmit=f=>run(f,async()=>{await signUp(f.dataset.r,Object.fromEntries(new FormData(f)));await account()});
+offSubmit=f=>run(f,()=>sendOffer(f));
+document.addEventListener('submit',e=>{if(e.target.id==='lf')run(e.target,()=>signIn(Object.fromEntries(new FormData(e.target))))});
+document.addEventListener('click',async e=>{const q=s=>e.target.closest(s);let b;
+ if(b=q('[data-kt]'))logIn(b.dataset.kt);else if(q('[data-new]'))newOffer();
+ else if(q('[data-out]')){if(sb)await sb.auth.signOut();else SV('kh_me',null);me=null;ok=false;head();close()}});
+let tilt;document.addEventListener('pointermove',e=>{const c=e.pointerType==='mouse'&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&e.target.closest('article.card');if(tilt&&tilt!==c)tilt.style.transform='';tilt=c;if(c){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(800px) rotateX(${-y*6}deg) rotateY(${x*6}deg) translateY(-3px)`}});
+head();
+/* ===== الصفحة الرئيسية + وضع التحرير (للمدير) ===== */
+const CONTACT={phone:'',whatsapp:'',email:'',facebook:'',instagram:'',telegram:''}; // يمكن تعديلها أيضاً من وضع التحرير
+let L=LS('kh_lang','ar'),EDIT=false;const T=(a,e)=>L==='en'?e:a,V=x=>x?(x[L]||x.ar||''):'',D=(a,e)=>({ar:a,en:e===undefined?a:e}),nid=()=>'i'+uid().slice(-6);
+const defSite=()=>({ov:{},ct:{},b:[
+ {id:'b1',t:'hero',title:D('خطوة – مستشارك العقاري','Khutwa – Your Property Advisor'),body:D('خطوتك الأولى نحو بيتك تبدأ هنا','Your first step toward home starts here')},
+ {id:'b2',t:'text',title:D('نبذة عنا','About us'),body:D('خطوة منصة عقارية سورية تجمع العروض والمشاريع الجديدة في مكان واحد وعلى خريطة واحدة. نراجع كل عرض قبل نشره، ونخفي أرقام الهواتف، ونرتّب التواصل بينك وبين المعلن عبر فريقنا.','Khutwa is a Syrian real-estate platform that gathers listings and new projects on one map. We review every listing before it goes live, hide phone numbers, and arrange contact through our team.')},
+ {id:'b3',t:'text',title:D('هدفنا','Our goal'),body:D('أن نجعل شراء العقار أو استئجاره في سوريا أوضح وأأمن: معلومات واضحة، أسعار معلنة، وخطوات بسيطة من البحث حتى التواصل.','To make buying or renting property in Syria clearer and safer: clear information, stated prices, and simple steps from search to contact.')},
+ {id:'b4',t:'cards',title:D('خدماتنا','Our services'),items:[['عروض البيع والإيجار','Sales & rentals','عروض عقارية تُراجع قبل النشر على خريطة سوريا.','Reviewed listings on a Syria-wide map.'],['استشارات عقارية','Property advice','نساعدك على المقارنة واتخاذ قرارك بثقة.','We help you compare and decide with confidence.'],['مشاريع سوريا الجديدة','New Syria projects','معلومات مجمّعة عن المشاريع الكبرى وخطط دفعها.','Collected facts about major projects and payment plans.'],['إكساء ومقاولات','Finishing & contracting','مكاتب ومقاولون ومعارض مسجّلون في المنصة.','Registered offices, contractors and showrooms.']].map(x=>({id:nid(),t:D(x[0],x[1]),d:D(x[2],x[3])}))},
+ {id:'b5',t:'gallery',title:D('مشاريعنا','Our projects'),items:PJ.map((p,i)=>({id:nid(),c:D(p.t),a:i,img:''}))},
+ {id:'b6',t:'contact',title:D('تواصل معنا','Contact us')}]});
+let SITE=defSite(),svT;
+const save=()=>{clearTimeout(svT);svT=setTimeout(async()=>{if(sb){if(!ok)return;const q=SITE.rid?await sb.from('site_content').update({data:SITE}).eq('id',SITE.rid):await sb.from('site_content').insert({kind:'layout',data:SITE}).select('id');if(q.error)t2('تعذّر الحفظ (هل أنشأت جدول site_content؟)');else if(!SITE.rid&&q.data&&q.data[0])SITE.rid=q.data[0].id}else SV('kh_site2',SITE)},500)};
+async function loadSite(){let d=null;if(sb){const q=await sb.from('site_content').select('*').eq('kind','layout').limit(1);if(!q.error&&q.data[0]){d=q.data[0].data;d.rid=q.data[0].id}}else d=LS('kh_site2',null);if(d&&d.b)SITE=d;Object.assign(CONTACT,SITE.ct);renderHome();applyOv()}
+const ro=p=>{const a=p.split('.');let o=SITE.b.find(x=>x.id===a[0]);for(let i=1;i<a.length;i+=2)o=o.items.find(x=>x.id===a[i+1]);return o};
+const E=p=>EDIT?`contenteditable="true" data-p="${p}"`:'';
+const ib=(a,l)=>`<button data-eb="${a}" class="rounded bg-card px-1.5 text-xs shadow" title="${l}">${l}</button>`;
+const tools=b=>EDIT?`<div data-eb class="absolute start-2 top-2 z-10 flex flex-wrap items-center gap-1 rounded-lg bg-black/60 p-1 text-white"><span draggable="true" data-drag="${b.id}" class="cursor-grab px-1" title="سحب">⠿</span>${ib('up:'+b.id,'↑')}${ib('dn:'+b.id,'↓')}${ib('dup:'+b.id,'⧉')}${ib('fs+:'+b.id,'A+')}${ib('fs-:'+b.id,'A-')}<input type="color" data-bgc="${b.id}" value="${b.bg||'#ffffff'}" class="h-5 w-6" title="لون الخلفية">${ib('nobg:'+b.id,'⌫لون')}${ib('rm:'+b.id,'✕')}</div>`:'';
+const itl=(b,x)=>EDIT?`<div data-eb class="absolute end-1 top-1 z-10 flex gap-1">${ib('il:'+b.id+'.items.'+x.id,'‹')}${ib('ir:'+b.id+'.items.'+x.id,'›')}${ib('irm:'+b.id+'.items.'+x.id,'✕')}</div>`:'';
+const addIt=(b,l)=>EDIT?`<button data-eb="iadd:${b.id}" class="mt-3 w-full rounded-xl border-2 border-dashed border-bd p-3 text-sm font-bold text-pr">＋ ${l}</button>`:'';
+function blk(b){const P=b.id,h=`<h2 class="mb-3 text-2xl font-extrabold ${b.t==='hero'?'':'text-pr'}"><span ${E(P+'.title')}>${esc(V(b.title))}</span></h2>`;let c='';
+ if(b.t==='hero')return `<section id="bk-${P}" class="blk relative px-4 py-14 text-center ${b.bg?'':'bg-pr text-prf'}" style="${b.bg?'background:'+b.bg+';':''}font-size:${b.fs||100}%">${tools(b)}<h1 class="text-4xl font-extrabold md:text-5xl"><span ${E(P+'.title')}>${esc(V(b.title))}</span></h1><p class="mx-auto mt-3 max-w-xl" ${E(P+'.body')}>${esc(V(b.body))}</p><div class="mt-6 flex flex-wrap justify-center gap-2"><button class="btn !bg-gd" data-go="offers">${T('تصفّح العروض على الخريطة','Browse listings on the map')}</button><button class="btn2 !text-fg" id="ao2">${T('أضف عرضك','Add your listing')}</button></div></section>`;
+ if(b.t==='text')c=`<p class="whitespace-pre-line leading-8" ${E(P+'.body')}>${esc(V(b.body))}</p>`;
+ if(b.t==='cards')c=`<div class="grid gap-3 sm:grid-cols-2">${b.items.map(x=>`<div class="card relative p-4">${itl(b,x)}<b ${E(P+'.items.'+x.id+'.t')}>${esc(V(x.t))}</b><p class="mt-1 text-sm text-mut" ${E(P+'.items.'+x.id+'.d')}>${esc(V(x.d))}</p></div>`).join('')}</div>${addIt(b,'إضافة خانة')}`;
+ if(b.t==='gallery')c=`<div class="grid grid-cols-2 gap-3 md:grid-cols-3">${b.items.map(x=>`<div class="card relative overflow-hidden">${itl(b,x)}<div class="h-36 ${EDIT?'cursor-pointer':''}" data-img="${P}.items.${x.id}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" class="h-full w-full object-cover">`:x.a!=null?art(x.a):'<div class="flex h-full items-center justify-center bg-bg text-sm text-mut">＋ صورة</div>'}</div><p class="p-3 text-sm font-bold" ${E(P+'.items.'+x.id+'.c')}>${esc(V(x.c))}</p></div>`).join('')}</div>${addIt(b,'إضافة صورة')}<button class="btn2 mt-3" data-go="projects">${T('تفاصيل المشاريع وخطط الدفع','Project details & payment plans')}</button>`;
+ if(b.t==='image')c=`<div class="card relative overflow-hidden"><div class="h-56 ${EDIT?'cursor-pointer':''}" data-img="${P}">${b.img?`<img src="${esc(b.img)}" alt="" class="h-full w-full object-cover">`:'<div class="flex h-full items-center justify-center bg-bg text-mut">＋ صورة</div>'}</div><p class="p-3 text-sm" ${E(P+'.body')}>${esc(V(b.body))}</p></div>`;
+ if(b.t==='contact'){const cl=[['phone',T('اتصال','Call'),v=>'tel:'+v],['whatsapp','WhatsApp',v=>'https://wa.me/'+v.replace(/\D/g,'')],['email',T('البريد','Email'),v=>'mailto:'+v],['facebook','Facebook',v=>v],['instagram','Instagram',v=>v],['telegram','Telegram',v=>v]].filter(x=>CONTACT[x[0]]);
+  c=(cl.length?`<div class="flex flex-wrap gap-2">${cl.map(x=>`<a class="btn2" target="_blank" rel="noopener" href="${esc(x[2](CONTACT[x[0]]))}">${x[1]}${x[0]==='phone'?' <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>':''}</a>`).join('')}</div>`:`<p class="text-sm text-mut">${T('بيانات التواصل قريباً.','Contact details coming soon.')}</p>`)+(EDIT?`<button data-eb="ct" class="mt-3 rounded-xl border-2 border-dashed border-bd p-3 text-sm font-bold text-pr">✎ تعديل بيانات التواصل</button>`:'')}
+ return `<section id="bk-${P}" class="blk relative mx-auto max-w-5xl px-4 py-8" style="${b.bg?'background:'+b.bg+';':''}font-size:${b.fs||100}%">${tools(b)}${b.t==='image'?'':h}${c}</section>`}
+function renderHome(){const h=$('#hm');if(!h)return;h.dir=$('#dw').dir=L==='en'?'ltr':'rtl';
+ h.innerHTML=SITE.b.map(blk).join('')+(EDIT?`<div data-eb class="mx-auto max-w-5xl px-4 pb-24"><p class="mb-2 text-sm font-bold">إضافة قسم جديد:</p><div class="flex flex-wrap gap-2">${[['text','نص'],['cards','بطاقات'],['gallery','معرض صور'],['image','صورة كبيرة'],['contact','تواصل']].map(x=>ib('add:'+x[0],'＋ '+x[1]).replace('rounded bg-card px-1.5 text-xs','btn2')).join('')}</div></div>`:'<div class="h-8"></div>');
+ $('#dwl').innerHTML=[['home',T('الرئيسية','Home')],...SITE.b.filter(b=>b.t!=='hero'&&b.t!=='image').map(b=>['bk-'+b.id,V(b.title)]),['offers',T('العروض والخريطة','Listings & map')],['account',T('حسابي / دخول','Account / Sign in')]].map(n=>`<button class="block w-full rounded-lg px-3 py-3 text-start font-bold hover:bg-bg" data-go="${n[0]}">${esc(n[1])}</button>`).join('');
+ $('#lgb').textContent=L==='en'?'عربي':'EN';tool();applyOv()}
+function tool(){let t=$('#adtool');if(!ok){t&&t.remove();return}if(!t){t=document.createElement('div');t.id='adtool';t.className='fixed bottom-3 start-3 z-[60] flex flex-wrap gap-2 rounded-xl bg-card p-2 shadow-xl';document.body.append(t)}
+ t.innerHTML=`<button class="btn" data-eb="tg">${EDIT?'✔ إنهاء التحرير':'✎ تحرير الموقع'}</button><button class="btn2" data-eb="data">📊 البيانات والتصدير</button>${EDIT?'<button class="btn2" data-eb="reset">↺ الافتراضي</button>':''}`;document.body.classList.toggle('editing',EDIT)}
+const view=v=>{const h=v==='home';$('#hm').classList.toggle('hidden',!h);$('#app').classList.toggle('hidden',h);$('#hg').classList.toggle('hidden',h);if(!h)setTimeout(()=>window.dispatchEvent(new Event('resize')),60);scrollTo(0,0)};
+const go=id=>{$('#dw').classList.add('hidden');if(id==='offers')view('app');else if(id==='projects'){view('app');const t=$('[data-t="1"]');t&&t.click()}else if(id==='account')me?account():logIn();else{view('home');if(id!=='home')setTimeout(()=>{const e=$('#'+id);e&&e.scrollIntoView({behavior:'smooth'})},50)}};
+const ov=()=>SITE.ov||(SITE.ov={});let obs=0;
+function applyOv(){const m=ov();if(!Object.keys(m).length)return;obs=1;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('[data-p],script,style,textarea,#adtool'))continue;const t=n.nodeValue.trim();if(t&&m[t]!==undefined&&m[t]!==t)n.nodeValue=n.nodeValue.replace(t,m[t])}obs=0}
+let ot;new MutationObserver(()=>{if(obs)return;clearTimeout(ot);ot=setTimeout(applyOv,80)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function rename(el){const cur=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').trim();if(!cur||cur.length>80||el.closest('select,option'))return;const m=ov(),orig=Object.keys(m).find(k=>m[k]===cur)||cur,v=prompt('تغيير الاسم:',cur);if(v===null||!v.trim())return;if(v.trim()===orig)delete m[orig];else m[orig]=v.trim();save();location.hash='';applyOv();if(!el.isConnected)return;[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()===cur)n.nodeValue=v.trim()})}
+const mv=(a,i,j)=>{if(j<0||j>=a.length)return;a.splice(j,0,a.splice(i,1)[0])};
+const NEW={text:()=>({t:'text',title:D('عنوان جديد','New title'),body:D('اكتب النص هنا','Write here')}),cards:()=>({t:'cards',title:D('عنوان جديد','New title'),items:[{id:nid(),t:D('خانة','Card'),d:D('وصف','Description')}]}),gallery:()=>({t:'gallery',title:D('معرض صور','Gallery'),items:[{id:nid(),c:D('وصف الصورة','Caption'),img:''}]}),image:()=>({t:'image',body:D('وصف الصورة','Caption'),img:''}),contact:()=>({t:'contact',title:D('تواصل معنا','Contact us')})};
+async function eb(a){const[k,id]=a.split(/:(.*)/s),B=SITE.b,i=B.findIndex(x=>x.id===id);
+ if(k==='tg'){EDIT=!EDIT;if(EDIT){view('home');const d=$('#ad');d&&d.classList.add('hidden')}}
+ else if(k==='data'){await _enter();const d=$('#ad');d&&d.classList.remove('hidden');return}
+ else if(k==='reset'){if(!confirm('استعادة التصميم الافتراضي للصفحة الرئيسية؟ تُحذف تعديلاتك.'))return;const r=SITE.rid;SITE=defSite();SITE.rid=r}
+ else if(k==='up')mv(B,i,i-1);else if(k==='dn')mv(B,i,i+1);else if(k==='rm'){if(!confirm('حذف هذا القسم؟'))return;B.splice(i,1)}
+ else if(k==='dup'){const c=JSON.parse(JSON.stringify(B[i]));c.id='b'+nid();(c.items||[]).forEach(x=>x.id=nid());B.splice(i+1,0,c)}
+ else if(k==='fs+'||k==='fs-')B[i].fs=Math.max(70,Math.min(200,(B[i].fs||100)+(k==='fs+'?10:-10)));else if(k==='nobg')delete B[i].bg;
+ else if(k==='add')B.push({id:'b'+nid(),...NEW[id]()});
+ else if(k==='iadd'){const b=B[i],n=NEW[b.t]();b.items.push(n.items[0])}
+ else if(k==='irm'||k==='il'||k==='ir'){const a=id.split('.'),b=B.find(x=>x.id===a[0]),j=b.items.findIndex(x=>x.id===a[2]);if(k==='irm')b.items.splice(j,1);else mv(b.items,j,j+(k==='il'?-1:1))}
+ else if(k==='ct'){for(const f of Object.keys(CONTACT)){const v=prompt(f+' (واتساب: رقم دولي، الصفحات: رابط كامل). اتركه فارغاً للإخفاء:',CONTACT[f]);if(v===null)break;CONTACT[f]=v.trim()}SITE.ct={...CONTACT}}
+ save();renderHome()}
+let pend='';const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;document.body.append(fi);
+fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f||!pend)return;try{const o=ro(pend);o.img=await sitePic(f,uid());save();renderHome()}catch(e){t2(typeof e==='string'?e:'تعذّر رفع الصورة')}};
+async function sitePic(file,id){const b=await shrink(file);if(sb){const u=(await sb.auth.getUser()).data.user.id,p=`${u}/site-${id}.${b.type.split('/')[1]}`,q=await sb.storage.from('offers-images').upload(p,b,{contentType:b.type});if(q.error)throw'تعذّر رفع الصورة';return sb.storage.from('offers-images').getPublicUrl(p).data.publicUrl}return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
+document.addEventListener('click',e=>{if(!EDIT||!ok)return;const t=e.target;if(t.closest('#adtool,[data-eb],#md,#ad,#mnu,#dw,#lgb,#lgo,[data-p]'))return;e.preventDefault();e.stopPropagation();const im=t.closest('[data-img]');if(im){pend=im.dataset.img;fi.click()}else rename(t)},true);
+document.addEventListener('click',e=>{let b;if(b=e.target.closest('[data-eb]')){if(b.dataset.eb)eb(b.dataset.eb);return}
+ if(b=e.target.closest('[data-go]'))go(b.dataset.go);else if(e.target.closest('#ao2'))newOffer();else if(e.target.closest('#lgb')){L=L==='en'?'ar':'en';SV('kh_lang',L);renderHome()}
+ else if(e.target.closest('#mnu'))$('#dw').classList.remove('hidden');else if(e.target.closest('[data-dwx]'))$('#dw').classList.add('hidden');else if(e.target.closest('#lgo')){e.preventDefault();go('home')}});
+document.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('[data-p]');if(!el)return;const a=el.dataset.p.split('.'),f=a.pop(),o=ro(a.join('.')),v=el.innerText.trim();if(typeof o[f]==='object')o[f][L]=v;else o[f]=v;save();$('#dwl')&&renderHome()});
+document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.bgc;if(c){SITE.b.find(x=>x.id===c).bg=e.target.value;save();renderHome()}});
+let dg='';document.addEventListener('dragstart',e=>{const d=e.target.closest&&e.target.closest('[data-drag]');if(d){dg=d.dataset.drag;e.dataTransfer.setData('text/plain',dg)}});
+document.addEventListener('dragover',e=>{if(dg&&e.target.closest&&e.target.closest('.blk'))e.preventDefault()});
+document.addEventListener('drop',e=>{const t=e.target.closest&&e.target.closest('.blk');if(!dg||!t)return;e.preventDefault();const B=SITE.b,i=B.findIndex(x=>x.id===dg),j=B.findIndex(x=>'bk-'+x.id===t.id);dg='';if(i>=0&&j>=0&&i!==j){mv(B,i,j);save();renderHome()}});
+const _enter=enter,_lo=logout;enter=async()=>{if(!ok)return _enter();view('home');EDIT=true;renderHome()};logout=async()=>{await _lo();EDIT=false;renderHome()};
+let lok=false,ah=0;setInterval(()=>{if(ok!==lok){lok=ok;if(ok){EDIT=true;view('home');ah=Date.now();loadSite()}else{EDIT=false;renderHome()}}
+ const d=$('#ad');if(ok&&ah&&d&&!d.dataset.h){d.dataset.h=1;d.classList.add('hidden');ah=0}if(ah&&Date.now()-ah>8000)ah=0},300);
+const sty=document.createElement('style');sty.textContent='.editing [data-p]{outline:1px dashed #C59B27;min-width:2ch;cursor:text;display:inline-block}.editing .blk{outline:1px dashed #0f766e66;outline-offset:-2px}';document.head.append(sty);
+loadSite();
+/* الأحداث */
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+if(q('#lg2'))regOpen();else if(b=q('[data-rr]'))regOpen(b.dataset.rr);else if(q('#ao'))offOpen();
+else if(q('#adb'))enter();else if(q('[data-lo]'))logout();
+else if(q('[data-adx]'))$('#ad').remove();else if(b=q('[data-at]')){tb=b.dataset.at;adR()}
+else if(b=q('[data-ap]'))setSt(b.dataset.ap,'معتمد');else if(b=q('[data-rj]'))setSt(b.dataset.rj,'مرفوض');
+else if(b=q('[data-ed]'))edOpen(b.dataset.ed);else if(b=q('[data-cp]'))copyT(txtFor(b.dataset.cp));
+else if(b=q('[data-ncp]')){const i=nI(N.find(x=>x.id===b.dataset.ncp));if(i)copyT(i.t)}
+else if(b=q('[data-nr]')){const n=N.find(x=>x.id===b.dataset.nr);if(n){n.read=true;sv();adR()}}
+else if(b=q('[data-op]')){tb=b.dataset.op;adR()}else if(b=q('[data-rs]'))restore(b.dataset.rs);
+else if(b=q('[data-csv]'))csvT(b.dataset.csv);else if(b=q('[data-xl]'))xlT(b.dataset.xl);
+else if(b=q('[data-ex]'))b.dataset.ex==='all'?expAll():exp(+b.dataset.ex)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(!b)return;const nm=($('#cn')||{}).value,ph=($('#cp')||{}).value;if(nm&&nm.trim()&&ph&&ph.trim()){N.unshift({id:uid(),k:'lead',at:iso(),read:false,d:{c:b.dataset.send,name:nm.trim(),phone:ph.trim()}});sv()}},true);
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.id==='rf')regSubmit(f);else if(f.id==='of')offSubmit(f);else if(f.id==='ef')edSave(f);else if(f.id==='pf2'){if(live)sb.auth.signInWithPassword({email:f.em.value.trim(),password:f.pw.value}).then(async r=>{if(r.error)return t2('بيانات الدخول غير صحيحة');ok=await isAdmin();if(!ok)return t2('هذا الحساب ليس حساب إدارة');try{await loadAdmin();watch()}catch(e){return t2('لا تملك صلاحية الإدارة')}close();sync();adOpen()}).catch(()=>t2('تعذّر الاتصال'));else if(f.pw.value==='1234'){ok=true;close();adOpen()}else t2('رمز خاطئ')}});
+document.addEventListener('change',e=>{const s=e.target,f=s.form;if(s.name==='g'&&f&&f.elements.a&&f.elements.a.tagName==='SELECT')f.elements.a.innerHTML=aopt(s.value)});
+sync();
+if(sb)(async()=>{try{await loadPub();live=true;const s=await sb.auth.getSession();if(s.data&&s.data.session){ok=await isAdmin();await loadMe(s.data.session.user);renderHome()}sync()}catch(e){live=false;console.warn('Supabase غير متاح، وضع تجريبي محلي')}})();
+})();
+</script>
+
+</body></html>
